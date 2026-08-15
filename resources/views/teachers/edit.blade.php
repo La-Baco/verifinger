@@ -1,0 +1,104 @@
+@extends('layouts.app')
+
+@section('title', 'Edit Guru')
+@section('page_title', 'Edit Data Guru')
+
+@section('content')
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-bold text-white tracking-tight">Edit Data Guru</h2>
+            <p class="text-xs text-slate-400">Perbarui informasi data guru: {{ $teacher->name }}</p>
+        </div>
+        <a href="{{ route('teachers.show', $teacher) }}" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            Kembali ke Detail
+        </a>
+    </div>
+
+    @if ($errors->any())
+        <div class="rounded-xl bg-rose-500/10 border border-rose-500/20 p-4 text-sm text-rose-300">
+            <div class="font-semibold mb-1">Periksa kembali data yang dimasukkan:</div>
+            <ul class="list-disc list-inside text-xs space-y-1 text-rose-400">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 backdrop-blur-sm shadow-xl">
+        <form method="POST" action="{{ route('teachers.update', $teacher) }}" class="space-y-6">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="nip" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        NIP (Nomor Induk Pegawai) <span class="text-xs text-slate-500">(Opsional)</span>
+                    </label>
+                    <input type="text" id="nip" name="nip" value="{{ old('nip', $teacher->nip) }}"
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+
+                <div>
+                    <label for="name" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        Nama Lengkap Guru <span class="text-rose-400">*</span>
+                    </label>
+                    <input type="text" id="name" name="name" value="{{ old('name', $teacher->name) }}" required
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+
+                <div>
+                    <label for="gender" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        Jenis Kelamin <span class="text-rose-400">*</span>
+                    </label>
+                    <select id="gender" name="gender" required
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="L" {{ old('gender', $teacher->gender) == 'L' ? 'selected' : '' }}>Laki-laki</option>
+                        <option value="P" {{ old('gender', $teacher->gender) == 'P' ? 'selected' : '' }}>Perempuan</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        Nomor HP / WhatsApp
+                    </label>
+                    <input type="text" id="phone" name="phone" value="{{ old('phone', $teacher->phone) }}" placeholder="08xxxxxxxxxx"
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="status" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        Status Kepegawaian <span class="text-rose-400">*</span>
+                    </label>
+                    <select id="status" name="status" required
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="active" {{ old('status', $teacher->status) == 'active' ? 'selected' : '' }}>Aktif</option>
+                        <option value="inactive" {{ old('status', $teacher->status) == 'inactive' ? 'selected' : '' }}>Nonaktif</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="address" class="block text-sm font-medium text-slate-300 mb-1.5">
+                        Alamat Domisili
+                    </label>
+                    <textarea id="address" name="address" rows="3"
+                        class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">{{ old('address', $teacher->address) }}</textarea>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+                <a href="{{ route('teachers.show', $teacher) }}" class="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium transition cursor-pointer">
+                    Batal
+                </a>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 transition cursor-pointer">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
