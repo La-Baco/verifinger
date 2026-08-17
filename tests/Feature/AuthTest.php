@@ -16,6 +16,11 @@ class AuthTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Sistem Absensi Sekolah');
+        // Ensure email & password fields are not prefilled
+        $response->assertDontSee('value="admin@sekolah.id"', false);
+        $response->assertDontSee('value="password"', false);
+        // Ensure default credentials info text is removed
+        $response->assertDontSee('Default Akun:', false);
     }
 
     public function test_guest_cannot_access_dashboard(): void

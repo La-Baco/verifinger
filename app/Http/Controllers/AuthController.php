@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +38,14 @@ class AuthController extends Controller
 
             $user = Auth::user();
 
+            AuditLog::record(
+                action: 'Login',
+                description: "Pengguna {$user->name} ({$user->role}) berhasil login ke sistem.",
+                targetType: 'User',
+                targetId: $user->id,
+                user: $user
+            );
+
             return $this->redirectBasedOnRole($user);
         }
 
@@ -62,6 +71,17 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        if ($user) {
+            AuditLog::record(
+                action: 'Logout',
+                description: "Pengguna {$user->name} ({$user->role}) keluar dari sistem.",
+                targetType: 'User',
+                targetId: $user->id,
+                user: $user
+            );
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

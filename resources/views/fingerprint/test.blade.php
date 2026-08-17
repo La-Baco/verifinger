@@ -20,15 +20,15 @@
         </button>
     </div>
 
-    <!-- Device Status Card -->
+    <!-- Device Status Card (On-Demand) -->
     <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm shadow-xl">
         <div class="flex items-center justify-between border-b border-slate-800 pb-4">
             <div class="flex items-center gap-3">
-                <div id="device-indicator" class="w-4 h-4 rounded-full {{ !empty($deviceStatus['connected']) ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50 animate-pulse' : 'bg-rose-500 shadow-lg shadow-rose-500/50' }}"></div>
+                <div id="device-indicator" class="w-4 h-4 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/50"></div>
                 <div>
                     <h3 class="text-base font-bold text-white">Status Perangkat USB</h3>
-                    <p id="device-status-text" class="text-xs {{ !empty($deviceStatus['connected']) ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold' }}">
-                        {{ !empty($deviceStatus['connected']) ? 'Terhubung (Connected)' : 'Terputus (Disconnected)' }}
+                    <p id="device-status-text" class="text-xs text-indigo-400 font-semibold">
+                        Siap Pengujian (On-Demand)
                     </p>
                 </div>
             </div>
@@ -41,19 +41,19 @@
             <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
                 <span class="block text-[11px] text-slate-500">Nama Perangkat</span>
                 <span id="device-name" class="text-xs font-semibold text-slate-200 mt-0.5 block">
-                    {{ $deviceStatus['device_name'] ?? 'ZKTeco ZK4500 USB Reader' }}
+                    ZKTeco ZK4500 USB Reader
                 </span>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <span class="block text-[11px] text-slate-500">Jumlah Sensor Terdeteksi</span>
+                <span class="block text-[11px] text-slate-500">Mode Koneksi</span>
                 <span id="device-count" class="text-xs font-bold text-indigo-400 mt-0.5 block font-mono">
-                    {{ $deviceStatus['device_count'] ?? 0 }} Unit
+                    Lazy / On-Demand
                 </span>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <span class="block text-[11px] text-slate-500">Dimensi Resolusi Sensor</span>
-                <span id="device-resolution" class="text-xs font-semibold text-slate-200 mt-0.5 block font-mono">
-                    {{ !empty($deviceStatus['image_width']) ? $deviceStatus['image_width'] . ' x ' . $deviceStatus['image_height'] . ' px' : '-' }}
+                <span class="block text-[11px] text-slate-500">Timeout Pengujian</span>
+                <span id="device-resolution" class="text-xs font-semibold text-emerald-400 mt-0.5 block font-mono">
+                    5 Detik
                 </span>
             </div>
         </div>
@@ -85,7 +85,7 @@
                 <span id="status-message">Siap melakukan pengujian</span>
             </div>
             <p id="status-subtext" class="text-xs text-slate-500 min-h-[18px]">
-                Pastikan lampu sensor ZK4500 menyala hijau saat menunggu jari.
+                Pastikan lampu sensor ZK4500 menyala hijau saat pengujian dimulai.
             </p>
         </div>
 
@@ -116,56 +116,25 @@
                     'Accept': 'application/json'
                 }
             });
-            await checkDeviceStatus();
+            const data = await res.json();
+            const indicator = document.getElementById('device-indicator');
+            const statusText = document.getElementById('device-status-text');
+
+            if (data.success || (data.status && data.status.connected)) {
+                indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50';
+                statusText.className = 'text-xs text-emerald-400 font-semibold';
+                statusText.innerText = 'Terhubung (Online)';
+            } else {
+                indicator.className = 'w-4 h-4 rounded-full bg-rose-500';
+                statusText.className = 'text-xs text-rose-400 font-semibold';
+                statusText.innerText = 'Gagal Terhubung (Offline)';
+            }
         } catch (e) {
             console.error(e);
         } finally {
             icon.classList.remove('animate-spin');
         }
     }
-
-    async function checkDeviceStatus() {
-        try {
-            const res = await fetch('{{ route("fingerprint.status") }}');
-            const data = await res.json();
-
-            const indicator = document.getElementById('device-indicator');
-            const statusText = document.getElementById('device-status-text');
-            const deviceCount = document.getElementById('device-count');
-            const resolution = document.getElementById('device-resolution');
-
-            const btnScan = document.getElementById('btn-scan');
-
-            if (data.connected) {
-                indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50 animate-pulse';
-                statusText.className = 'text-xs text-emerald-400 font-semibold';
-                statusText.innerText = 'Terhubung (Connected)';
-                if (!isScanning) {
-                    btnScan.disabled = false;
-                    btnScan.classList.remove('opacity-50', 'cursor-not-allowed');
-                }
-            } else {
-                indicator.className = 'w-4 h-4 rounded-full bg-rose-500 shadow-lg shadow-rose-500/50';
-                statusText.className = 'text-xs text-rose-400 font-semibold';
-                statusText.innerText = 'Terputus (Disconnected)';
-                if (!isScanning) {
-                    btnScan.disabled = true;
-                    btnScan.classList.add('opacity-50', 'cursor-not-allowed');
-                }
-            }
-
-            deviceCount.innerText = (data.device_count || 0) + ' Unit';
-            resolution.innerText = data.image_width ? `${data.image_width} x ${data.image_height} px` : '-';
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
-    // Auto poll device status every 2.5 seconds
-    document.addEventListener('DOMContentLoaded', () => {
-        checkDeviceStatus();
-        setInterval(checkDeviceStatus, 2500);
-    });
 
     async function startSingleCapture() {
         if (isScanning) return;
@@ -192,7 +161,7 @@
         statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
         statusDot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-ping';
         statusMessage.innerText = 'Silakan tempelkan jari pada sensor ZK4500...';
-        statusSubtext.innerText = 'Sensor aktif menunggu sentuhan jari (timeout 15 detik)';
+        statusSubtext.innerText = 'Sensor aktif menunggu sentuhan jari (timeout 5 detik)';
 
         try {
             const response = await fetch('{{ route("fingerprint.capture") }}', {
@@ -216,26 +185,67 @@
                 statusMessage.innerText = 'Sidik jari berhasil terbaca!';
                 statusSubtext.innerText = result.message || 'Template biometrik berhasil diekstrak oleh SDK ZKTeco.';
             } else {
-                // State: Failed / Timeout
-                sensorCard.className = 'w-36 h-36 mx-auto rounded-3xl bg-rose-950/40 border-2 border-rose-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-rose-500/20';
-                sensorIcon.className = 'w-16 h-16 text-rose-400';
+                // State: Timeout / No Finger (5s)
+                sensorCard.className = 'w-36 h-36 mx-auto rounded-3xl bg-amber-950/40 border-2 border-amber-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-amber-500/20';
+                sensorIcon.className = 'w-16 h-16 text-amber-400';
                 scanBeam.classList.add('hidden');
 
-                statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
-                statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
-                statusMessage.innerText = 'Pemindaian gagal';
-                statusSubtext.innerText = result.message || 'Tidak ada respons dari sensor.';
+                statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                statusMessage.innerText = 'Waktu Habis (Timeout 5 Detik)';
+                statusSubtext.innerText = result.message || 'Tidak ada sidik jari yang ditempelkan dalam 5 detik. Reader siap digunakan kembali.';
             }
         } catch (err) {
+            sensorCard.className = 'w-36 h-36 mx-auto rounded-3xl bg-rose-950/40 border-2 border-rose-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-rose-500/20';
+            sensorIcon.className = 'w-16 h-16 text-rose-400';
+            scanBeam.classList.add('hidden');
+
             statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
             statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
             statusMessage.innerText = 'Koneksi error';
-            statusSubtext.innerText = 'Gagal menghubungi server lokal: ' + err.message;
+            statusSubtext.innerText = 'Gagal menghubungi service biometrik: ' + err.message;
         } finally {
             isScanning = false;
             btn.disabled = false;
             btn.classList.remove('opacity-50', 'cursor-not-allowed');
         }
     }
+
+    async function checkInitialDeviceStatus() {
+        try {
+            const res = await fetch('{{ route("fingerprint.status") }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            const indicator = document.getElementById('device-indicator');
+            const statusText = document.getElementById('device-status-text');
+            const devName = document.getElementById('device-name');
+            const devResolution = document.getElementById('device-resolution');
+
+            if (data.connected) {
+                if (indicator) indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50';
+                if (statusText) {
+                    statusText.className = 'text-xs text-emerald-400 font-semibold';
+                    statusText.innerText = 'Terhubung (Online) - ' + (data.message || 'Siap');
+                }
+                if (devName && data.device_name) devName.innerText = data.device_name;
+                if (devResolution && data.image_width && data.image_height) {
+                    devResolution.innerText = `${data.image_width} x ${data.image_height} px`;
+                }
+            } else {
+                if (indicator) indicator.className = 'w-4 h-4 rounded-full bg-rose-500';
+                if (statusText) {
+                    statusText.className = 'text-xs text-rose-400 font-semibold';
+                    statusText.innerText = 'Offline - ' + (data.message || 'Service belum aktif');
+                }
+            }
+        } catch (err) {
+            console.error('Initial status check error:', err);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        checkInitialDeviceStatus();
+    });
 </script>
 @endsection

@@ -192,22 +192,22 @@ class Phase16RoleAndPermissionTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_15_operator_cannot_access_students_page(): void
+    public function test_15_operator_can_view_students_but_cannot_create(): void
     {
-        $response = $this->actingAs($this->operator)->get(route('students.index'));
-        $response->assertStatus(403);
+        $this->actingAs($this->operator)->get(route('students.index'))->assertStatus(200);
+        $this->actingAs($this->operator)->get(route('students.create'))->assertStatus(403);
     }
 
-    public function test_16_operator_cannot_access_teachers_page(): void
+    public function test_16_operator_can_view_teachers_but_cannot_create(): void
     {
-        $response = $this->actingAs($this->operator)->get(route('teachers.index'));
-        $response->assertStatus(403);
+        $this->actingAs($this->operator)->get(route('teachers.index'))->assertStatus(200);
+        $this->actingAs($this->operator)->get(route('teachers.create'))->assertStatus(403);
     }
 
-    public function test_17_operator_cannot_access_classes_or_working_days(): void
+    public function test_17_operator_can_view_classes_but_cannot_access_working_days(): void
     {
-        $responseClass = $this->actingAs($this->operator)->get(route('classes.index'));
-        $responseClass->assertStatus(403);
+        $this->actingAs($this->operator)->get(route('classes.index'))->assertStatus(200);
+        $this->actingAs($this->operator)->get(route('classes.create'))->assertStatus(403);
 
         $responseWorkingDays = $this->actingAs($this->operator)->get(route('settings.working-days.edit'));
         $responseWorkingDays->assertStatus(403);

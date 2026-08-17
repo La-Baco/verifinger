@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
+use App\Models\AuditLog;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use Illuminate\Http\Request;
@@ -63,6 +64,13 @@ class StudentController extends Controller
     {
         $student = Student::create($request->validated());
 
+        AuditLog::record(
+            action: 'Tambah Data Siswa',
+            description: "Menambahkan data siswa baru: {$student->name} (NIS: {$student->nis}).",
+            targetType: 'Student',
+            targetId: $student->id
+        );
+
         return redirect()->route('students.show', $student)
             ->with('success', 'Data siswa berhasil ditambahkan.');
     }
@@ -97,6 +105,13 @@ class StudentController extends Controller
     {
         $student->update($request->validated());
 
+        AuditLog::record(
+            action: 'Perbarui Data Siswa',
+            description: "Memperbarui data siswa: {$student->name} (NIS: {$student->nis}).",
+            targetType: 'Student',
+            targetId: $student->id
+        );
+
         return redirect()->route('students.show', $student)
             ->with('success', 'Data siswa berhasil diperbarui.');
     }
@@ -106,9 +121,20 @@ class StudentController extends Controller
      */
     public function destroy(Student $student)
     {
+        $studentName = $student->name;
+        $studentNis = $student->nis;
+        $studentId = $student->id;
+
         // Polymorphic fingerprints cascade deletion
         $student->fingerprints()->delete();
         $student->delete();
+
+        AuditLog::record(
+            action: 'Hapus Data Siswa',
+            description: "Menghapus data siswa: {$studentName} (NIS: {$studentNis}).",
+            targetType: 'Student',
+            targetId: $studentId
+        );
 
         return redirect()->route('students.index')
             ->with('success', 'Data siswa berhasil dihapus.');

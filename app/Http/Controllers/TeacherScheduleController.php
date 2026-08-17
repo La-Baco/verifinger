@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Teacher;
 use App\Models\TeacherSchedule;
 use App\Models\WorkingDay;
@@ -121,18 +122,27 @@ class TeacherScheduleController extends Controller
             return back()->withInput()->with('error', 'Guru sudah memiliki tugas pada hari ini.');
         }
 
-        TeacherSchedule::create($validated);
+        $schedule = TeacherSchedule::create($validated);
+
+        AuditLog::record(
+            action: 'Tambah Jadwal Tugas Guru',
+            description: "Menambahkan jadwal tugas {$schedule->type_label} untuk {$teacher->name} pada hari {$schedule->day_name}.",
+            targetType: 'TeacherSchedule',
+            targetId: $schedule->id
+        );
 
         return redirect()->route('teacher-schedules.index')
             ->with('success', "Jadwal tugas {$teacher->name} berhasil ditambahkan.");
     }
 
     /**
-     * Display the specified schedule (redirects to edit).
+     * Display the specified schedule detail (Phase 23).
      */
     public function show(TeacherSchedule $teacherSchedule)
     {
-        return redirect()->route('teacher-schedules.edit', $teacherSchedule);
+        $teacherSchedule->load('teacher');
+
+        return view('academics.teacher_schedules.show', compact('teacherSchedule'));
     }
 
     /**
@@ -177,6 +187,13 @@ class TeacherScheduleController extends Controller
 
         $teacherSchedule->update($validated);
 
+        AuditLog::record(
+            action: 'Perbarui Jadwal Tugas Guru',
+            description: "Memperbarui jadwal tugas {$teacherSchedule->type_label} untuk {$teacher->name} pada hari {$teacherSchedule->day_name}.",
+            targetType: 'TeacherSchedule',
+            targetId: $teacherSchedule->id
+        );
+
         return redirect()->route('teacher-schedules.index')
             ->with('success', "Jadwal tugas {$teacher->name} berhasil diperbarui.");
     }
@@ -189,8 +206,16 @@ class TeacherScheduleController extends Controller
         $teacherName = $teacherSchedule->teacher->name ?? 'Guru';
         $dayName = $teacherSchedule->day_name;
         $typeLabel = $teacherSchedule->type_label;
+        $scheduleId = $teacherSchedule->id;
 
         $teacherSchedule->delete();
+
+        AuditLog::record(
+            action: 'Hapus Jadwal Tugas Guru',
+            description: "Menghapus jadwal tugas {$typeLabel} ({$teacherName} - {$dayName}).",
+            targetType: 'TeacherSchedule',
+            targetId: $scheduleId
+        );
 
         return redirect()->route('teacher-schedules.index')
             ->with('success', "Jadwal tugas {$typeLabel} ({$teacherName} - {$dayName}) berhasil dihapus.");

@@ -45,30 +45,14 @@ namespace BiometricService
         {
             lock (_lock)
             {
-                if (!_isInitialized)
-                {
-                    if (!Initialize()) return false;
-                }
-
-                _deviceCount = zkfp2.GetDeviceCount();
-                if (_deviceCount <= 0)
-                {
-                    Close();
-                    return false;
-                }
-
                 if (_devHandle != IntPtr.Zero)
                 {
-                    // Check if current handle is still responsive
-                    byte[] probe = new byte[4];
-                    int probeSize = 4;
-                    int probeRet = zkfp2.GetParameters(_devHandle, 1, probe, ref probeSize);
-                    if (probeRet == zkfperrdef.ZKFP_ERR_OK)
-                    {
-                        return true;
-                    }
+                    return true;
+                }
 
-                    Close();
+                if (!_isInitialized)
+                {
+                    Initialize();
                 }
 
                 _devHandle = zkfp2.OpenDevice(deviceIndex);
@@ -85,15 +69,29 @@ namespace BiometricService
                     return false;
                 }
 
-                // Query Image Dimensions
-                byte[] paramValue = new byte[4];
-                int size = 4;
-                zkfp2.GetParameters(_devHandle, 1, paramValue, ref size);
-                zkfp2.ByteArray2Int(paramValue, ref _imgWidth);
+                _deviceCount = 1;
+                _imgWidth = 284;
+                _imgHeight = 369;
 
-                size = 4;
-                zkfp2.GetParameters(_devHandle, 2, paramValue, ref size);
-                zkfp2.ByteArray2Int(paramValue, ref _imgHeight);
+                try
+                {
+                    byte[] paramValue = new byte[4];
+                    int size = 4;
+                    if (zkfp2.GetParameters(_devHandle, 1, paramValue, ref size) == zkfperrdef.ZKFP_ERR_OK)
+                    {
+                        zkfp2.ByteArray2Int(paramValue, ref _imgWidth);
+                    }
+
+                    size = 4;
+                    if (zkfp2.GetParameters(_devHandle, 2, paramValue, ref size) == zkfperrdef.ZKFP_ERR_OK)
+                    {
+                        zkfp2.ByteArray2Int(paramValue, ref _imgHeight);
+                    }
+                }
+                catch {}
+
+                if (_imgWidth <= 0) _imgWidth = 284;
+                if (_imgHeight <= 0) _imgHeight = 369;
 
                 return true;
             }
@@ -114,9 +112,6 @@ namespace BiometricService
                     try { zkfp2.CloseDevice(_devHandle); } catch {}
                     _devHandle = IntPtr.Zero;
                 }
-
-                _imgWidth = 0;
-                _imgHeight = 0;
             }
         }
 
@@ -138,31 +133,47 @@ namespace BiometricService
         {
             lock (_lock)
             {
-                // To accurately detect plug/unplug events, re-enumerate driver
-                Terminate();
-                Initialize();
-
-                _deviceCount = zkfp2.GetDeviceCount();
-                if (_deviceCount > 0)
+                if (_devHandle != IntPtr.Zero)
                 {
-                    OpenDevice(0);
-                }
-                else
-                {
-                    Close();
+                    return new
+                    {
+                        connected = true,
+                        is_opened = true,
+                        device_count = 1,
+                        device_name = "ZKTeco ZK4500 USB Fingerprint Reader",
+                        image_width = _imgWidth > 0 ? _imgWidth : 284,
+                        image_height = _imgHeight > 0 ? _imgHeight : 369,
+                        status = "ready",
+                        message = "Perangkat ZK4500 terhubung dan siap digunakan."
+                    };
                 }
 
-                bool connected = (_devHandle != IntPtr.Zero && _deviceCount > 0);
+                bool opened = OpenDevice(0);
+                if (opened && _devHandle != IntPtr.Zero)
+                {
+                    return new
+                    {
+                        connected = true,
+                        is_opened = true,
+                        device_count = 1,
+                        device_name = "ZKTeco ZK4500 USB Fingerprint Reader",
+                        image_width = _imgWidth > 0 ? _imgWidth : 284,
+                        image_height = _imgHeight > 0 ? _imgHeight : 369,
+                        status = "ready",
+                        message = "Perangkat ZK4500 terhubung dan siap digunakan."
+                    };
+                }
 
                 return new
                 {
-                    connected = connected,
-                    device_count = _deviceCount,
+                    connected = false,
+                    is_opened = false,
+                    device_count = 0,
                     device_name = "ZKTeco ZK4500 USB Fingerprint Reader",
-                    image_width = _imgWidth,
-                    image_height = _imgHeight,
-                    status = connected ? "ready" : "no_device_connected",
-                    message = connected ? "Perangkat ZK4500 terhubung dan siap digunakan." : "Perangkat ZK4500 tidak terdeteksi pada port USB."
+                    image_width = 284,
+                    image_height = 369,
+                    status = "disconnected",
+                    message = "Perangkat ZK4500 tidak terdeteksi pada port USB."
                 };
             }
         }

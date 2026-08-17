@@ -71,6 +71,9 @@ class User extends Authenticatable
 
         if ($this->isOperator()) {
             $operatorPermissions = [
+                'student.view',
+                'teacher.view',
+                'class.view',
                 'attendance.live',
                 'attendance.history',
                 'attendance.recap',

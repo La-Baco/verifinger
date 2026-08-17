@@ -331,7 +331,7 @@ class AttendanceService
         ?string $checkOut = null,
         ?string $notes = null,
         ?int $userId = null,
-        ?Carbon $customDate = null
+        \Carbon\Carbon|string|null $customDate = null
     ): AttendanceResult {
         // 1. Resolve Person
         $person = $this->resolvePerson($personType, $personId);
@@ -347,7 +347,7 @@ class AttendanceService
         }
 
         // 3. Resolve Date & Day
-        $now = $customDate ?? Carbon::now();
+        $now = $customDate instanceof Carbon ? $customDate : ($customDate ? Carbon::parse($customDate) : Carbon::now());
         $today = $now->format('Y-m-d');
         $dayOfWeek = $now->dayOfWeekIso;
 
@@ -457,6 +457,14 @@ class AttendanceService
             'absent' => 'Alfa',
         ];
         $label = $statusLabels[$status] ?? $status;
+
+        \App\Models\AuditLog::record(
+            action: 'Presensi Manual',
+            description: "Pencatatan presensi manual {$person->name} (Status: {$label}" . ($checkIn ? ", Masuk: {$checkIn}" : '') . ($checkOut ? ", Pulang: {$checkOut}" : '') . ").",
+            targetType: 'Attendance',
+            targetId: $attendance->id,
+            user: $userId ? \App\Models\User::find($userId) : null
+        );
 
         return new AttendanceResult(
             success: true,
@@ -666,8 +674,8 @@ class AttendanceService
         // Pre-load all active holidays overlapping this month (supports date ranges)
         $holidays = Holiday::forMonthAndYear($month, $year)->get();
 
-        // Pre-load all working days (1..7)
-        $workingDays = WorkingDay::all()->keyBy('day_of_week');
+        // Pre-load all working days (1..7) with caching (Phase 27)
+        $workingDays = WorkingDay::getAllCached();
 
         $daysInfo = [];
         $dayNamesShort = [
@@ -930,10 +938,9 @@ class AttendanceService
         ];
         $monthName = $monthNames[$month] ?? '';
 
-        $query = Teacher::where('status', 'active')
-            ->with(['teacherSchedules' => function ($q) {
-                $q->where('status', 'active');
-            }]);
+        $query = Teacher::where('status', 'active')->with(['teacherSchedules' => function ($q) {
+            $q->where('status', 'active');
+        }]);
 
         if ($teacherId) {
             $query->where('id', $teacherId);
@@ -1220,6 +1227,14 @@ class AttendanceService
             'new_status' => $newStatus,
             'notes' => $notes ?? 'Koreksi status via Rekap Presensi',
         ]);
+
+        \App\Models\AuditLog::record(
+            action: 'Koreksi Presensi Rekap',
+            description: "Mengoreksi status presensi {$person->name} pada {$dateStr}: " . ($oldStatus ?? 'none') . " → {$newStatus} (Catatan: " . ($notes ?? '—') . ").",
+            targetType: 'Attendance',
+            targetId: $attendance->id,
+            user: \App\Models\User::find($userId)
+        );
 
         // Calculate fresh monthly totals for the person
         $totals = $this->calculatePersonMonthlyTotals($person, $month, $year);

@@ -161,7 +161,7 @@
         statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
         statusDot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-ping';
         statusMessage.innerText = 'Silakan tempelkan jari pada sensor ZK4500...';
-        statusSubtext.innerText = 'Sensor aktif menunggu sentuhan (timeout 15 detik)';
+        statusSubtext.innerText = 'Sensor aktif menunggu sentuhan (timeout 5 detik)';
 
         try {
             const response = await fetch('{{ route("fingerprint.identify.process") }}', {
@@ -198,24 +198,39 @@
                 document.getElementById('match-finger').innerText = result.finger_name || 'Sidik Jari Terdaftar';
                 document.getElementById('match-score').innerText = 'Skor: ' + (result.score || '-');
             } else {
-                // No Match or Timeout
-                sensorCard.className = 'w-32 h-32 mx-auto rounded-3xl bg-rose-950/40 border-2 border-rose-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-rose-500/20';
-                sensorIcon.className = 'w-14 h-14 text-rose-400';
+                // Check if timeout or unrecognised finger
+                const isTimeout = (result.message && (result.message.toLowerCase().includes('timeout') || result.message.toLowerCase().includes('waktu habis')));
 
-                statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
-                statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
-                statusMessage.innerText = '✕ Tidak Dikenali';
-                statusSubtext.innerText = result.message || 'Sidik jari tidak cocok.';
+                if (isTimeout) {
+                    sensorCard.className = 'w-32 h-32 mx-auto rounded-3xl bg-amber-950/40 border-2 border-amber-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-amber-500/20';
+                    sensorIcon.className = 'w-14 h-14 text-amber-400';
 
-                placeholder.classList.add('hidden');
-                matchCard.classList.add('hidden');
-                nomatchCard.classList.remove('hidden');
+                    statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    statusMessage.innerText = 'Waktu Habis (Timeout 5 Detik)';
+                    statusSubtext.innerText = result.message || 'Tidak ada sentuhan jari dalam 5 detik. Sensor siap digunakan kembali.';
+                } else {
+                    sensorCard.className = 'w-32 h-32 mx-auto rounded-3xl bg-rose-950/40 border-2 border-rose-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-rose-500/20';
+                    sensorIcon.className = 'w-14 h-14 text-rose-400';
+
+                    statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                    statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                    statusMessage.innerText = '✕ Tidak Dikenali';
+                    statusSubtext.innerText = result.message || 'Sidik jari tidak cocok.';
+
+                    placeholder.classList.add('hidden');
+                    matchCard.classList.add('hidden');
+                    nomatchCard.classList.remove('hidden');
+                }
             }
         } catch (err) {
+            sensorCard.className = 'w-32 h-32 mx-auto rounded-3xl bg-rose-950/40 border-2 border-rose-500/80 flex flex-col items-center justify-center transition-all duration-300 relative overflow-hidden shadow-2xl shadow-rose-500/20';
+            sensorIcon.className = 'w-14 h-14 text-rose-400';
+
             statusBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
             statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
             statusMessage.innerText = 'Koneksi error';
-            statusSubtext.innerText = 'Gagal menghubungi server lokal: ' + err.message;
+            statusSubtext.innerText = 'Gagal menghubungi service biometrik: ' + err.message;
         } finally {
             isIdentifying = false;
             btn.disabled = false;

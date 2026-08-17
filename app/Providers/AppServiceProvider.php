@@ -71,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
             'user.create',
             'user.update',
             'user.delete',
+            'school.view',
+            'school.update',
+            'backup.manage',
+            'audit-log.view',
         ];
 
         foreach ($permissions as $permission) {

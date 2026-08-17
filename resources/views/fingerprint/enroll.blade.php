@@ -54,22 +54,38 @@
             </div>
 
             <!-- Finger Selection -->
+            @php
+                $activeFinger = old('finger_name', $selectedFinger ?? 'Jempol Kanan');
+                $activeFingerIndex = old('finger_index', $defaultIndex ?? 1);
+                $fingerOptions = [
+                    'Jempol Kanan' => 1,
+                    'Telunjuk Kanan' => 2,
+                    'Jari Tengah Kanan' => 3,
+                    'Jari Manis Kanan' => 4,
+                    'Kelingking Kanan' => 5,
+                    'Jempol Kiri' => 6,
+                    'Telunjuk Kiri' => 7,
+                    'Jari Tengah Kiri' => 8,
+                    'Jari Manis Kiri' => 9,
+                    'Kelingking Kiri' => 10,
+                ];
+            @endphp
             <div>
                 <label for="finger_select" class="block text-sm font-medium text-slate-300 mb-1.5">
                     Pilih Posisi Jari yang Didaftarkan <span class="text-rose-400">*</span>
                 </label>
-                <select id="finger_select" onchange="updateFingerSelection()"
+                <select name="finger_name" id="finger_select" onchange="updateFingerSelection()"
                     class="w-full px-4 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-                    <option value="Jempol Kanan|1" {{ in_array('Jempol Kanan', $existingFingers) ? 'disabled' : '' }}>Jempol Kanan {{ in_array('Jempol Kanan', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
-                    <option value="Telunjuk Kanan|2" {{ in_array('Telunjuk Kanan', $existingFingers) ? 'disabled' : '' }}>Telunjuk Kanan {{ in_array('Telunjuk Kanan', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
-                    <option value="Jari Tengah Kanan|3" {{ in_array('Jari Tengah Kanan', $existingFingers) ? 'disabled' : '' }}>Jari Tengah Kanan {{ in_array('Jari Tengah Kanan', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
-                    <option value="Jempol Kiri|6" {{ in_array('Jempol Kiri', $existingFingers) ? 'disabled' : '' }}>Jempol Kiri {{ in_array('Jempol Kiri', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
-                    <option value="Telunjuk Kiri|7" {{ in_array('Telunjuk Kiri', $existingFingers) ? 'disabled' : '' }}>Telunjuk Kiri {{ in_array('Telunjuk Kiri', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
-                    <option value="Jari Tengah Kiri|8" {{ in_array('Jari Tengah Kiri', $existingFingers) ? 'disabled' : '' }}>Jari Tengah Kiri {{ in_array('Jari Tengah Kiri', $existingFingers) ? '(Sudah Ada)' : '' }}</option>
+                    @foreach ($fingerOptions as $name => $idx)
+                        <option value="{{ $name }}" data-index="{{ $idx }}"
+                            {{ in_array($name, $existingFingers) ? 'disabled' : '' }}
+                            {{ $activeFinger === $name ? 'selected' : '' }}>
+                            {{ $name }} {{ in_array($name, $existingFingers) ? '(Sudah Ada)' : '' }}
+                        </option>
+                    @endforeach
                 </select>
 
-                <input type="hidden" name="finger_name" id="finger_name" value="Jempol Kanan">
-                <input type="hidden" name="finger_index" id="finger_index" value="1">
+                <input type="hidden" name="finger_index" id="finger_index" value="{{ $activeFingerIndex }}">
             </div>
 
             <!-- Enrollment Steps Visual Guidance -->
@@ -123,12 +139,15 @@
 <script>
     function updateFingerSelection() {
         const select = document.getElementById('finger_select');
-        const [name, index] = select.value.split('|');
-        document.getElementById('finger_name').value = name;
-        document.getElementById('finger_index').value = index;
+        const selectedOpt = select.options[select.selectedIndex];
+        if (selectedOpt) {
+            const index = selectedOpt.getAttribute('data-index') || '1';
+            document.getElementById('finger_index').value = index;
+        }
     }
 
     function showEnrollLoading() {
+        updateFingerSelection();
         const btn = document.getElementById('btn-submit-enroll');
         const text = document.getElementById('btn-text');
         const icon = document.getElementById('icon-finger');

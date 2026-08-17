@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSchoolClassRequest;
 use App\Http\Requests\UpdateSchoolClassRequest;
+use App\Models\AuditLog;
 use App\Models\SchoolClass;
 use Illuminate\Http\Request;
 
@@ -50,10 +51,29 @@ class SchoolClassController extends Controller
      */
     public function store(StoreSchoolClassRequest $request)
     {
-        SchoolClass::create($request->validated());
+        $class = SchoolClass::create($request->validated());
+
+        AuditLog::record(
+            action: 'Tambah Data Kelas',
+            description: "Menambahkan rombel kelas baru: {$class->name} (Tingkat: {$class->grade}).",
+            targetType: 'SchoolClass',
+            targetId: $class->id
+        );
 
         return redirect()->route('classes.index')
             ->with('success', 'Data kelas baru berhasil ditambahkan.');
+    }
+
+    /**
+     * Display the specified class with student roster (Phase 23).
+     */
+    public function show(SchoolClass $class)
+    {
+        $class->load(['students' => function ($q) {
+            $q->withCount('fingerprints')->orderBy('name');
+        }]);
+
+        return view('classes.show', compact('class'));
     }
 
     /**
@@ -71,6 +91,13 @@ class SchoolClassController extends Controller
     {
         $class->update($request->validated());
 
+        AuditLog::record(
+            action: 'Perbarui Data Kelas',
+            description: "Memperbarui rombel kelas: {$class->name} (Tingkat: {$class->grade}).",
+            targetType: 'SchoolClass',
+            targetId: $class->id
+        );
+
         return redirect()->route('classes.index')
             ->with('success', 'Data kelas berhasil diperbarui.');
     }
@@ -80,8 +107,18 @@ class SchoolClassController extends Controller
      */
     public function destroy(SchoolClass $class)
     {
+        $className = $class->name;
+        $classId = $class->id;
+
         // Safe deletion: students relation will have class_id set to null by DB foreign key constraint
         $class->delete();
+
+        AuditLog::record(
+            action: 'Hapus Data Kelas',
+            description: "Menghapus rombel kelas: {$className}.",
+            targetType: 'SchoolClass',
+            targetId: $classId
+        );
 
         return redirect()->route('classes.index')
             ->with('success', 'Data kelas berhasil dihapus.');

@@ -53,7 +53,14 @@ class HolidayController extends Controller
      */
     public function store(StoreHolidayRequest $request)
     {
-        Holiday::create($request->validated());
+        $holiday = Holiday::create($request->validated());
+
+        \App\Models\AuditLog::record(
+            action: 'Tambah Hari Libur',
+            description: "Menambahkan hari libur: {$holiday->name} ({$holiday->date_range_formatted}).",
+            targetType: 'Holiday',
+            targetId: $holiday->id
+        );
 
         return redirect()->route('settings.holidays.index')
             ->with('success', 'Hari libur berhasil ditambahkan.');
@@ -74,6 +81,13 @@ class HolidayController extends Controller
     {
         $holiday->update($request->validated());
 
+        \App\Models\AuditLog::record(
+            action: 'Perbarui Hari Libur',
+            description: "Memperbarui data hari libur: {$holiday->name} ({$holiday->date_range_formatted}).",
+            targetType: 'Holiday',
+            targetId: $holiday->id
+        );
+
         return redirect()->route('settings.holidays.index')
             ->with('success', 'Hari libur berhasil diperbarui.');
     }
@@ -87,6 +101,13 @@ class HolidayController extends Controller
 
         $statusStr = $holiday->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
+        \App\Models\AuditLog::record(
+            action: 'Ubah Status Hari Libur',
+            description: "Mengubah status hari libur {$holiday->name} menjadi {$statusStr}.",
+            targetType: 'Holiday',
+            targetId: $holiday->id
+        );
+
         return redirect()->route('settings.holidays.index')
             ->with('success', "Hari libur '{$holiday->name}' berhasil {$statusStr}.");
     }
@@ -96,7 +117,17 @@ class HolidayController extends Controller
      */
     public function destroy(Holiday $holiday)
     {
+        $holidayName = $holiday->name;
+        $holidayId = $holiday->id;
+
         $holiday->delete();
+
+        \App\Models\AuditLog::record(
+            action: 'Hapus Hari Libur',
+            description: "Menghapus hari libur: {$holidayName}.",
+            targetType: 'Holiday',
+            targetId: $holidayId
+        );
 
         return redirect()->route('settings.holidays.index')
             ->with('success', 'Hari libur berhasil dihapus.');

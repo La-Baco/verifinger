@@ -88,9 +88,29 @@ namespace BiometricService
                 {
                     responseObj = _deviceManager.GetStatus();
                 }
-                else if (request.HttpMethod == "POST" && path == "/device/reconnect")
+                else if (request.HttpMethod == "POST" && (path == "/device/open" || path == "/device/connect"))
+                {
+                    _deviceManager.Initialize();
+                    bool success = _deviceManager.OpenDevice(0);
+                    responseObj = new
+                    {
+                        success = success,
+                        status = _deviceManager.GetStatus()
+                    };
+                }
+                else if (request.HttpMethod == "POST" && (path == "/device/close" || path == "/device/disconnect"))
                 {
                     _deviceManager.Close();
+                    responseObj = new
+                    {
+                        success = true,
+                        message = "Perangkat scanner ZK4500 berhasil ditutup."
+                    };
+                }
+                else if (request.HttpMethod == "POST" && path == "/device/reconnect")
+                {
+                    _deviceManager.Terminate();
+                    _deviceManager.Initialize();
                     bool success = _deviceManager.OpenDevice(0);
                     responseObj = new
                     {
@@ -100,7 +120,17 @@ namespace BiometricService
                 }
                 else if (request.HttpMethod == "POST" && path == "/fingerprint/capture")
                 {
-                    responseObj = _engine.Capture(15);
+                    int timeout = 15;
+                    string body = ReadBody(request);
+                    if (!string.IsNullOrEmpty(body))
+                    {
+                        var dict = _serializer.Deserialize<Dictionary<string, object>>(body);
+                        if (dict != null && dict.ContainsKey("timeout_seconds") && dict["timeout_seconds"] != null)
+                        {
+                            timeout = Convert.ToInt32(dict["timeout_seconds"]);
+                        }
+                    }
+                    responseObj = _engine.Capture(timeout);
                 }
                 else if (request.HttpMethod == "POST" && path == "/fingerprint/enroll")
                 {
@@ -122,6 +152,50 @@ namespace BiometricService
                     responseObj = _engine.Verify(src, tgt);
                 }
                 else if (request.HttpMethod == "POST" && path == "/fingerprint/identify")
+                {
+                    string body = ReadBody(request);
+                    var dict = _serializer.Deserialize<Dictionary<string, object>>(body);
+                    var list = new List<TemplateRecord>();
+                    int timeout = 15;
+
+                    if (dict != null)
+                    {
+                        if (dict.ContainsKey("timeout_seconds") && dict["timeout_seconds"] != null)
+                        {
+                            timeout = Convert.ToInt32(dict["timeout_seconds"]);
+                        }
+
+                        if (dict.ContainsKey("templates"))
+                        {
+                            ArrayList arr = dict["templates"] as ArrayList;
+                            if (arr != null)
+                            {
+                                foreach (var item in arr)
+                                {
+                                    Dictionary<string, object> itemDict = item as Dictionary<string, object>;
+                                    if (itemDict != null)
+                                    {
+                                        string pType = (itemDict.ContainsKey("person_type") && itemDict["person_type"] != null) ? itemDict["person_type"].ToString() : "";
+                                        string fName = (itemDict.ContainsKey("finger_name") && itemDict["finger_name"] != null) ? itemDict["finger_name"].ToString() : "";
+                                        string tmpl = (itemDict.ContainsKey("template") && itemDict["template"] != null) ? itemDict["template"].ToString() : "";
+                                        int pId = itemDict.ContainsKey("person_id") ? Convert.ToInt32(itemDict["person_id"]) : 0;
+
+                                        list.Add(new TemplateRecord
+                                        {
+                                            person_id = pId,
+                                            person_type = pType,
+                                            finger_name = fName,
+                                            template = tmpl
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    responseObj = _engine.Identify(list, timeout);
+                }
+                else if (request.HttpMethod == "POST" && path == "/attendance/session/start")
                 {
                     string body = ReadBody(request);
                     var dict = _serializer.Deserialize<Dictionary<string, object>>(body);
@@ -154,7 +228,15 @@ namespace BiometricService
                         }
                     }
 
-                    responseObj = _engine.Identify(list, 15);
+                    responseObj = _engine.StartAttendanceSession(list);
+                }
+                else if (request.HttpMethod == "GET" && path == "/attendance/session/poll")
+                {
+                    responseObj = _engine.PollAttendanceSession();
+                }
+                else if (request.HttpMethod == "POST" && path == "/attendance/session/stop")
+                {
+                    responseObj = _engine.StopAttendanceSession();
                 }
                 else
                 {

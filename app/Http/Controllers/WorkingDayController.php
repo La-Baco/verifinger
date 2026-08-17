@@ -34,6 +34,12 @@ class WorkingDayController extends Controller
             ]);
         }
 
+        \App\Models\AuditLog::record(
+            action: 'Perbarui Hari Kerja',
+            description: "Memperbarui konfigurasi hari kerja sekolah (Hari aktif: " . implode(', ', $activeDays) . ").",
+            targetType: 'WorkingDay'
+        );
+
         return redirect()->route('settings.working-days.edit')
             ->with('success', 'Pengaturan hari kerja sekolah berhasil disimpan.');
     }

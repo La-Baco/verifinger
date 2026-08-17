@@ -3,15 +3,19 @@
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AttendanceRecapController;
 use App\Http\Controllers\AttendanceSettingController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FingerprintController;
 use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\ManualAttendanceController;
 use App\Http\Controllers\SchoolClassController;
+use App\Http\Controllers\SchoolSettingController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\TeacherScheduleController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkingDayController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,19 +34,55 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Siswa (Admin Only)
+    // Siswa (Admin CRUD, Operator View Only)
+    Route::middleware('can:student.create')->group(function () {
+        Route::get('students/create', [StudentController::class, 'create'])->name('students.create');
+        Route::post('students', [StudentController::class, 'store'])->name('students.store');
+    });
+    Route::middleware('can:student.update')->group(function () {
+        Route::get('students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
+        Route::put('students/{student}', [StudentController::class, 'update'])->name('students.update');
+    });
+    Route::middleware('can:student.delete')->group(function () {
+        Route::delete('students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+    });
     Route::middleware('can:student.view')->group(function () {
-        Route::resource('students', StudentController::class);
+        Route::get('students', [StudentController::class, 'index'])->name('students.index');
+        Route::get('students/{student}', [StudentController::class, 'show'])->name('students.show');
     });
 
-    // Guru (Admin Only)
+    // Guru (Admin CRUD, Operator View Only)
+    Route::middleware('can:teacher.create')->group(function () {
+        Route::get('teachers/create', [TeacherController::class, 'create'])->name('teachers.create');
+        Route::post('teachers', [TeacherController::class, 'store'])->name('teachers.store');
+    });
+    Route::middleware('can:teacher.update')->group(function () {
+        Route::get('teachers/{teacher}/edit', [TeacherController::class, 'edit'])->name('teachers.edit');
+        Route::put('teachers/{teacher}', [TeacherController::class, 'update'])->name('teachers.update');
+    });
+    Route::middleware('can:teacher.delete')->group(function () {
+        Route::delete('teachers/{teacher}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
+    });
     Route::middleware('can:teacher.view')->group(function () {
-        Route::resource('teachers', TeacherController::class);
+        Route::get('teachers', [TeacherController::class, 'index'])->name('teachers.index');
+        Route::get('teachers/{teacher}', [TeacherController::class, 'show'])->name('teachers.show');
     });
 
-    // Master Kelas (Admin Only)
+    // Master Kelas (Admin CRUD, Operator View Only)
+    Route::middleware('can:class.create')->group(function () {
+        Route::get('classes/create', [SchoolClassController::class, 'create'])->name('classes.create');
+        Route::post('classes', [SchoolClassController::class, 'store'])->name('classes.store');
+    });
+    Route::middleware('can:class.update')->group(function () {
+        Route::get('classes/{class}/edit', [SchoolClassController::class, 'edit'])->name('classes.edit');
+        Route::put('classes/{class}', [SchoolClassController::class, 'update'])->name('classes.update');
+    });
+    Route::middleware('can:class.delete')->group(function () {
+        Route::delete('classes/{class}', [SchoolClassController::class, 'destroy'])->name('classes.destroy');
+    });
     Route::middleware('can:class.view')->group(function () {
-        Route::resource('classes', SchoolClassController::class);
+        Route::get('classes', [SchoolClassController::class, 'index'])->name('classes.index');
+        Route::get('classes/{class}', [SchoolClassController::class, 'show'])->name('classes.show');
     });
 
     // Jadwal Tugas Guru (Admin CRUD, Operator View Only)
@@ -79,7 +119,7 @@ Route::middleware('auth')->group(function () {
             ->name('teachers.update');
     });
 
-    // Settings (Waktu Absensi, Hari Kerja, Hari Libur)
+    // Settings (Waktu Absensi, Hari Kerja, Hari Libur, Sekolah, Pengguna)
     Route::prefix('settings')->name('settings.')->group(function () {
         // Waktu Absensi (View: Admin + Operator, Update: Admin Only)
         Route::get('/attendance', [AttendanceSettingController::class, 'edit'])
@@ -119,6 +159,33 @@ Route::middleware('auth')->group(function () {
         Route::delete('/holidays/{holiday}', [HolidayController::class, 'destroy'])
             ->middleware('can:holiday.delete')
             ->name('holidays.destroy');
+
+        // Profil Sekolah (Admin Only)
+        Route::get('/school', [SchoolSettingController::class, 'edit'])
+            ->middleware('can:school.view')
+            ->name('school.edit');
+        Route::put('/school', [SchoolSettingController::class, 'update'])
+            ->middleware('can:school.update')
+            ->name('school.update');
+
+        // Backup & Restore Database (Admin Only - Phase 25)
+        Route::prefix('backup')->name('backup.')->middleware('can:backup.manage')->group(function () {
+            Route::get('/', [BackupController::class, 'index'])->name('index');
+            Route::post('/', [BackupController::class, 'store'])->name('store');
+            Route::get('/download/{filename}', [BackupController::class, 'download'])->name('download');
+            Route::delete('/{filename}', [BackupController::class, 'destroy'])->name('destroy');
+            Route::post('/restore', [BackupController::class, 'restore'])->name('restore');
+        });
+
+        // Audit Log Sistem (Admin Only - Phase 26)
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])
+            ->middleware('can:audit-log.view')
+            ->name('audit-logs.index');
+    });
+
+    // Manajemen Pengguna (Admin Only)
+    Route::middleware('can:user.view')->group(function () {
+        Route::resource('users', UserController::class);
     });
 
     // Attendance Logs & History (Admin + Operator)
@@ -126,7 +193,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:attendance.history')
         ->name('attendance.index');
 
-    // Attendance Recaps (Phase 20 & 21 - Admin + Operator)
+    // Attendance Recaps (Admin + Operator)
     Route::prefix('recap')->name('recap.')->middleware('can:attendance.recap')->group(function () {
         Route::get('/students', [AttendanceRecapController::class, 'students'])->name('students');
         Route::get('/students/pdf', [AttendanceRecapController::class, 'exportStudentsPdf'])->name('students.pdf');
@@ -138,7 +205,7 @@ Route::middleware('auth')->group(function () {
             ->name('update-status');
     });
 
-    // Fingerprint Management & Machine (Phases 10-16)
+    // Fingerprint Management & Machine
     Route::prefix('fingerprint')->name('fingerprint.')->group(function () {
         // Attendance Machine Kiosk (Admin + Operator)
         Route::get('/attendance', [AttendanceController::class, 'machine'])
@@ -150,6 +217,23 @@ Route::middleware('auth')->group(function () {
         Route::get('/attendance/current-period', [AttendanceController::class, 'currentPeriod'])
             ->middleware('can:attendance.live')
             ->name('attendance.current-period');
+        Route::get('/attendance/reader-status', [AttendanceController::class, 'readerStatus'])
+            ->middleware('can:attendance.live')
+            ->name('attendance.reader-status');
+        Route::post('/attendance/session/start', [AttendanceController::class, 'startSession'])
+            ->middleware('can:attendance.live')
+            ->name('attendance.session.start');
+        Route::get('/attendance/session/poll', [AttendanceController::class, 'pollSession'])
+            ->middleware('can:attendance.live')
+            ->name('attendance.session.poll');
+        Route::post('/attendance/session/stop', [AttendanceController::class, 'stopSession'])
+            ->middleware('can:attendance.live')
+            ->name('attendance.session.stop');
+
+        // Fingerprint Registration Hub (Admin Only)
+        Route::get('/registration', [FingerprintController::class, 'registrationHub'])
+            ->middleware('can:fingerprint.enroll')
+            ->name('registration');
 
         // Device Diagnostic & Test Reader (Admin + Operator)
         Route::get('/test', [FingerprintController::class, 'test'])

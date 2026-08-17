@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTeacherRequest;
 use App\Http\Requests\UpdateTeacherRequest;
+use App\Models\AuditLog;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
 
@@ -47,6 +48,13 @@ class TeacherController extends Controller
     {
         $teacher = Teacher::create($request->validated());
 
+        AuditLog::record(
+            action: 'Tambah Data Guru',
+            description: "Menambahkan data guru baru: {$teacher->name} (NIP: " . ($teacher->nip ?? 'Non-NIP') . ").",
+            targetType: 'Teacher',
+            targetId: $teacher->id
+        );
+
         return redirect()->route('teachers.show', $teacher)
             ->with('success', 'Data guru berhasil ditambahkan.');
     }
@@ -76,6 +84,13 @@ class TeacherController extends Controller
     {
         $teacher->update($request->validated());
 
+        AuditLog::record(
+            action: 'Perbarui Data Guru',
+            description: "Memperbarui data guru: {$teacher->name} (NIP: " . ($teacher->nip ?? 'Non-NIP') . ").",
+            targetType: 'Teacher',
+            targetId: $teacher->id
+        );
+
         return redirect()->route('teachers.show', $teacher)
             ->with('success', 'Data guru berhasil diperbarui.');
     }
@@ -85,10 +100,21 @@ class TeacherController extends Controller
      */
     public function destroy(Teacher $teacher)
     {
+        $teacherName = $teacher->name;
+        $teacherNip = $teacher->nip ?? 'Non-NIP';
+        $teacherId = $teacher->id;
+
         $teacher->fingerprints()->delete();
         $teacher->teacherSchedules()->delete();
         $teacher->attendances()->delete();
         $teacher->delete();
+
+        AuditLog::record(
+            action: 'Hapus Data Guru',
+            description: "Menghapus data guru: {$teacherName} (NIP: {$teacherNip}).",
+            targetType: 'Teacher',
+            targetId: $teacherId
+        );
 
         return redirect()->route('teachers.index')
             ->with('success', 'Data guru berhasil dihapus.');

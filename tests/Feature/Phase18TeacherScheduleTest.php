@@ -276,10 +276,10 @@ class Phase18TeacherScheduleTest extends TestCase
         $scheduledTeacher = Teacher::create(['nip' => '101', 'name' => 'Budi', 'gender' => 'L', 'status' => 'active']);
         $unscheduledTeacher = Teacher::create(['nip' => '105', 'name' => 'Eko', 'gender' => 'L', 'status' => 'active']);
 
-        $todayIso = Carbon::today()->dayOfWeekIso;
+        $monday = Carbon::parse('2026-08-17'); // Monday (Working Day)
         TeacherSchedule::create([
             'teacher_id' => $scheduledTeacher->id,
-            'day_of_week' => $todayIso,
+            'day_of_week' => 1,
             'type' => 'duty',
             'status' => 'active',
         ]);
@@ -290,7 +290,8 @@ class Phase18TeacherScheduleTest extends TestCase
             personId: $scheduledTeacher->id,
             status: 'present',
             checkIn: '07:00',
-            userId: $this->operator->id
+            userId: $this->operator->id,
+            customDate: $monday->toDateString()
         );
         $this->assertTrue($resScheduled->success);
         $this->assertEquals('manual_updated', $resScheduled->action);
@@ -301,7 +302,8 @@ class Phase18TeacherScheduleTest extends TestCase
             personId: $unscheduledTeacher->id,
             status: 'present',
             checkIn: '07:00',
-            userId: $this->operator->id
+            userId: $this->operator->id,
+            customDate: $monday->toDateString()
         );
         $this->assertFalse($resUnscheduled->success);
         $this->assertEquals('no_schedule', $resUnscheduled->action);

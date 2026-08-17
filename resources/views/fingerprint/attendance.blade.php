@@ -52,7 +52,7 @@
                 <!-- Live Reader Status Badge -->
                 <div id="reader-status-badge" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border {{ !empty($deviceStatus['connected']) ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30' }}">
                     <span id="reader-dot" class="w-2.5 h-2.5 rounded-full {{ !empty($deviceStatus['connected']) ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500' }}"></span>
-                    <span id="reader-status-text">{{ !empty($deviceStatus['connected']) ? 'ZK4500 READY' : 'ZK4500 TERPUTUS' }}</span>
+                    <span id="reader-status-text">{{ !empty($deviceStatus['connected']) ? 'ZK4500 ONLINE' : 'ZK4500 OFFLINE' }}</span>
                 </div>
             </div>
 
@@ -69,11 +69,11 @@
         </div>
     </div>
 
-    <!-- Center Hero Terminal Area (Standby, Processing, Result) -->
+    <!-- Center Hero Terminal Area (Standby, Disconnected, Result) -->
     <div id="hero-card" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-8 sm:p-12 backdrop-blur-xl shadow-2xl flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[440px] transition-all duration-300">
         
-        <!-- ================= STATE 1: STANDBY (ZK4500 READY) ================= -->
-        <div id="view-standby" class="flex flex-col items-center justify-center space-y-6 w-full max-w-xl transition-all duration-300">
+        <!-- ================= STATE 1: STANDBY (ZK4500 ONLINE & READY) ================= -->
+        <div id="view-standby" class="{{ !empty($deviceStatus['connected']) ? 'flex' : 'hidden' }} flex-col items-center justify-center space-y-6 w-full max-w-xl transition-all duration-300">
             <!-- Pulsing Scanner Graphic -->
             <div class="relative flex items-center justify-center">
                 <div class="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-emerald-500/10 animate-ping pointer-events-none"></div>
@@ -93,58 +93,48 @@
             <div class="space-y-2">
                 <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>● ZK4500 READY</span>
+                    <span id="standby-status-pill-text">● ZK4500 ONLINE</span>
                 </div>
                 <h3 class="text-2xl sm:text-4xl font-black text-white tracking-wide uppercase">
                     SILAKAN SCAN SIDIK JARI
                 </h3>
                 <p id="standby-subtext" class="text-xs sm:text-sm text-slate-400 font-medium">
-                    {{ $periodInfo['sublabel'] ?? 'Posisikan jari di tengah sensor ZK4500' }}
+                    {{ $periodInfo['sublabel'] ?? 'Silakan tempelkan jari pada sensor ZK4500...' }}
                 </p>
             </div>
         </div>
 
-        <!-- ================= STATE 2: RECONNECTING / DISCONNECTED ================= -->
-        <div id="view-disconnected" class="hidden flex-col items-center justify-center space-y-6 w-full max-w-xl transition-all duration-300">
+        <!-- ================= STATE 2: OFFLINE / CONNECTING ================= -->
+        <div id="view-disconnected" class="{{ !empty($deviceStatus['connected']) ? 'hidden' : 'flex' }} flex-col items-center justify-center space-y-6 w-full max-w-xl transition-all duration-300">
             <div class="w-32 h-32 rounded-3xl bg-rose-950/40 border-2 border-rose-500/60 flex items-center justify-center shadow-2xl shadow-rose-500/20">
-                <svg class="w-16 h-16 text-rose-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-16 h-16 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a9 9 0 01-2.828-5.657m0 0l2.828 2.829m-2.828-2.829L3 3m6.343 6.343a5 5 0 012.829-1.415"></path>
                 </svg>
             </div>
             <div class="space-y-2">
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                    <span>⚠ ZK4500 TERPUTUS</span>
+                <div id="disconnected-status-pill" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                    <span id="disconnected-status-dot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    <span id="disconnected-status-pill-text">● ZK4500 OFFLINE</span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-bold text-white">
-                    Mencoba menghubungkan kembali ke sensor...
+                <h3 id="disconnected-title" class="text-xl sm:text-2xl font-bold text-white">
+                    Scanner ZK4500 Belum Terdeteksi
                 </h3>
-                <p class="text-xs sm:text-sm text-slate-400">
-                    Pastikan kabel USB ZK4500 terhubung dan Biometric Service (127.0.0.1:8088) berjalan.
+                <p id="disconnected-subtext" class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+                    Hubungkan ZK4500 untuk memulai absensi. Terminal akan otomatis aktif dan standby saat sensor terhubung.
                 </p>
             </div>
-        </div>
-
-        <!-- ================= STATE 3: IDENTIFYING IN PROGRESS ================= -->
-        <div id="view-identifying" class="hidden flex-col items-center justify-center space-y-6 w-full max-w-xl transition-all duration-300">
-            <div class="relative w-36 h-36 rounded-3xl bg-indigo-950/60 border-2 border-indigo-400 flex items-center justify-center shadow-2xl shadow-indigo-500/30">
-                <div class="absolute inset-0 rounded-3xl bg-indigo-500/20 animate-pulse"></div>
-                <svg class="w-20 h-20 text-indigo-300 animate-pulse relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 004 11m0 0c0 1.554.26 3.048.739 4.437M12 11a4 4 0 01-4-4"></path>
-                </svg>
-            </div>
-            <div class="space-y-2">
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-                    <span>MENGIDENTIFIKASI...</span>
-                </div>
-                <h3 class="text-xl sm:text-2xl font-bold text-white">
-                    Memverifikasi Sidik Jari...
-                </h3>
+            <div class="pt-2">
+                <button type="button" onclick="reconnectDevice()" id="btn-terminal-reconnect"
+                    class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/30 transition cursor-pointer inline-flex items-center gap-2">
+                    <svg id="reconnect-icon" class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span id="reconnect-btn-text">Cek Ulang Koneksi Sensor</span>
+                </button>
             </div>
         </div>
 
-        <!-- ================= STATE 4: RESULT DISPLAY (DYNAMIC) ================= -->
+        <!-- ================= STATE 3: RESULT DISPLAY (DYNAMIC PROCESSING) ================= -->
         <div id="view-result" class="hidden flex-col items-center justify-center space-y-6 w-full max-w-2xl transition-all duration-300">
             
             <!-- Dynamic Result Header Banner -->
@@ -282,12 +272,27 @@
 </div>
 
 <script>
-    // Global Standby Engine State
-    let isStandbyRunning = true;
-    let isProcessingScan = false;
-    let autoResetTimer = null;
-    let countdownInterval = null;
-    let consecutiveErrors = 0;
+    /**
+     * Absensi Live Finite State Machine
+     * States: OFFLINE | CONNECTING | READY | SCANNING | PROCESSING | ERROR
+     */
+    const STATES = {
+        OFFLINE: 'OFFLINE',
+        CONNECTING: 'CONNECTING',
+        READY: 'READY',
+        SCANNING: 'SCANNING',
+        PROCESSING: 'PROCESSING',
+        ERROR: 'ERROR'
+    };
+
+    // State Variables
+    let currentState = '{{ !empty($deviceStatus["connected"]) ? "READY" : "OFFLINE" }}';
+    let isScanning = false;           // Mutex lock preventing concurrent / multiple / fast scan requests
+    let isProcessing = false;         // Mutex lock preventing scan while displaying result countdown
+    let countdownInterval = null;     // Countdown interval for result card
+    let statusPollingTimer = null;    // Periodic reader status check timer
+    let periodUpdateTimer = null;     // Periodic attendance period check timer
+    let isTerminated = false;         // Set on page unload to prevent orphaned async callbacks
 
     // Realtime Digital Clock (Indonesian Timezone)
     function updateClock() {
@@ -301,13 +306,13 @@
         }
     }
 
-    // Refresh Active Period Info & Reader Status every 3 seconds
-    async function updatePeriodAndStatus() {
+    // Refresh Active Period Info (Independent from Fingerprint Scanner)
+    async function updatePeriod() {
+        if (isTerminated) return;
         try {
-            const [periodRes, statusRes] = await Promise.all([
-                fetch('{{ route("fingerprint.attendance.current-period") }}'),
-                fetch('{{ route("fingerprint.status") }}')
-            ]);
+            const periodRes = await fetch('{{ route("fingerprint.attendance.current-period") }}', {
+                headers: { 'Accept': 'application/json' }
+            });
 
             if (periodRes.ok) {
                 const periodData = await periodRes.json();
@@ -332,51 +337,236 @@
                     }
                 }
             }
-
-            if (statusRes.ok) {
-                const statusData = await statusRes.json();
-                updateReaderIndicator(statusData.connected);
-            }
         } catch (err) {
-            console.error('Status check error:', err);
+            console.error('Period check error:', err);
         }
     }
 
-    function updateReaderIndicator(connected) {
+    /**
+     * Apply State Machine Transitions and update UI elements accordingly
+     */
+    function applyState(state) {
+        currentState = state;
+
         const badge = document.getElementById('reader-status-badge');
         const dot = document.getElementById('reader-dot');
         const text = document.getElementById('reader-status-text');
 
-        if (!badge || !dot || !text) return;
+        const standbyView = document.getElementById('view-standby');
+        const disconnectedView = document.getElementById('view-disconnected');
+        const resultView = document.getElementById('view-result');
 
-        if (connected) {
-            badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-            dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
-            text.innerText = 'ZK4500 READY';
-            consecutiveErrors = 0;
-        } else {
-            badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-rose-500/15 text-rose-300 border-rose-500/30';
-            dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-            text.innerText = 'ZK4500 TERPUTUS';
+        const discPill = document.getElementById('disconnected-status-pill');
+        const discDot = document.getElementById('disconnected-status-dot');
+        const discPillText = document.getElementById('disconnected-status-pill-text');
+        const discTitle = document.getElementById('disconnected-title');
+        const discSubtext = document.getElementById('disconnected-subtext');
+
+        // Hide all hero view panels first
+        if (standbyView) {
+            standbyView.classList.add('hidden');
+            standbyView.classList.remove('flex');
+        }
+        if (disconnectedView) {
+            disconnectedView.classList.add('hidden');
+            disconnectedView.classList.remove('flex');
+        }
+        if (resultView) {
+            resultView.classList.add('hidden');
+            resultView.classList.remove('flex');
+        }
+
+        switch (state) {
+            case STATES.OFFLINE:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-rose-500/15 text-rose-300 border-rose-500/30';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (text) text.innerText = 'ZK4500 OFFLINE';
+
+                if (discPill) discPill.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                if (discDot) discDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (discPillText) discPillText.innerText = '● ZK4500 OFFLINE';
+                if (discTitle) discTitle.innerText = 'Scanner ZK4500 Belum Terdeteksi';
+                if (discSubtext) discSubtext.innerText = 'Hubungkan ZK4500 untuk memulai absensi. Terminal akan otomatis aktif saat sensor terhubung.';
+
+                if (disconnectedView) {
+                    disconnectedView.classList.remove('hidden');
+                    disconnectedView.classList.add('flex');
+                }
+                break;
+
+            case STATES.CONNECTING:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-amber-500/15 text-amber-300 border-amber-500/30';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (text) text.innerText = 'MENGHUBUNGKAN...';
+
+                if (discPill) discPill.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                if (discDot) discDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (discPillText) discPillText.innerText = '⏳ MENGHUBUNGKAN ZK4500...';
+                if (discTitle) discTitle.innerText = 'Menghubungkan Scanner ZK4500...';
+                if (discSubtext) discSubtext.innerText = 'Sedang mendeteksi port USB scanner ZK4500...';
+
+                if (disconnectedView) {
+                    disconnectedView.classList.remove('hidden');
+                    disconnectedView.classList.add('flex');
+                }
+                break;
+
+            case STATES.READY:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                if (text) text.innerText = 'ZK4500 ONLINE';
+
+                if (standbyView) {
+                    standbyView.classList.remove('hidden');
+                    standbyView.classList.add('flex');
+                }
+                break;
+
+            case STATES.SCANNING:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-emerald-500/10';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
+                if (text) text.innerText = 'ZK4500 SCANNING';
+
+                if (standbyView) {
+                    standbyView.classList.remove('hidden');
+                    standbyView.classList.add('flex');
+                }
+                break;
+
+            case STATES.PROCESSING:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse';
+                if (text) text.innerText = 'MEMPROSES...';
+
+                if (resultView) {
+                    resultView.classList.remove('hidden');
+                    resultView.classList.add('flex');
+                }
+                break;
+
+            case STATES.ERROR:
+                if (badge) badge.className = 'inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold font-mono border bg-rose-500/15 text-rose-300 border-rose-500/30';
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (text) text.innerText = 'ZK4500 ERROR';
+
+                if (discPill) discPill.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                if (discDot) discDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                if (discPillText) discPillText.innerText = '⚠ GAGAL KONEKSI';
+                if (discTitle) discTitle.innerText = 'Layanan Biometrik Tidak Merespons';
+                if (discSubtext) discSubtext.innerText = 'Pastikan perangkat ZK4500 terhubung dan Biometric Service sedang aktif.';
+
+                if (disconnectedView) {
+                    disconnectedView.classList.remove('hidden');
+                    disconnectedView.classList.add('flex');
+                }
+                break;
         }
     }
 
-    // Switch Visual Screen States
-    function showState(state) {
-        const standby = document.getElementById('view-standby');
-        const disconnected = document.getElementById('view-disconnected');
-        const identifying = document.getElementById('view-identifying');
-        const result = document.getElementById('view-result');
+    let sessionPollTimer = null;
+    let isPolling = false;
 
-        if (standby) standby.classList.add('hidden');
-        if (disconnected) disconnected.classList.add('hidden');
-        if (identifying) identifying.classList.add('hidden');
-        if (result) result.classList.add('hidden');
+    /**
+     * Check Reader Hardware Status (Lightweight polling source of truth)
+     */
+    async function checkReaderStatus() {
+        if (isTerminated) return;
 
-        if (state === 'standby' && standby) standby.classList.remove('hidden');
-        if (state === 'disconnected' && disconnected) disconnected.classList.remove('hidden');
-        if (state === 'identifying' && identifying) identifying.classList.remove('hidden');
-        if (state === 'result' && result) result.classList.remove('hidden');
+        try {
+            const res = await fetch('{{ route("fingerprint.attendance.reader-status") }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+
+            const data = await res.json();
+            const isConnected = !!(data && data.connected);
+
+            if (isConnected) {
+                if (currentState === STATES.OFFLINE || currentState === STATES.CONNECTING || currentState === STATES.ERROR) {
+                    initializeReaderSession();
+                }
+            } else {
+                if (currentState !== STATES.OFFLINE && currentState !== STATES.CONNECTING) {
+                    applyState(STATES.OFFLINE);
+                }
+            }
+        } catch (err) {
+            if (currentState !== STATES.OFFLINE && currentState !== STATES.CONNECTING) {
+                applyState(STATES.OFFLINE);
+            }
+        }
+    }
+
+    /**
+     * Poll Session Event from background persistent listening worker
+     */
+    async function pollSessionEvent() {
+        if (isTerminated || isProcessing || isPolling) return;
+        if (currentState !== STATES.READY && currentState !== STATES.SCANNING) return;
+
+        isPolling = true;
+
+        try {
+            const res = await fetch('{{ route("fingerprint.attendance.session.poll") }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const data = await res.json();
+
+            // Case 1: Active waiting for finger (Normal standby)
+            if (data.has_event === false) {
+                if (currentState !== STATES.READY) {
+                    applyState(STATES.READY);
+                }
+                return;
+            }
+
+            // Case 2: Fingerprint event captured by hardware listener!
+            isProcessing = true;
+            applyState(STATES.PROCESSING);
+            renderResult(data);
+
+            // Display result for 1.5s then return to STANDBY
+            setTimeout(() => {
+                isProcessing = false;
+                if (currentState === STATES.PROCESSING) {
+                    applyState(STATES.READY);
+                }
+            }, 1500);
+
+        } catch (err) {
+            console.error('Session poll error:', err);
+        } finally {
+            isPolling = false;
+        }
+    }
+
+    /**
+     * Manual Reconnect Handler
+     */
+    async function reconnectDevice() {
+        const btn = document.getElementById('btn-terminal-reconnect');
+        const btnText = document.getElementById('reconnect-btn-text');
+        const icon = document.getElementById('reconnect-icon');
+
+        if (btn) btn.disabled = true;
+        if (btnText) btnText.innerText = 'Menghubungkan...';
+        if (icon) icon.classList.add('animate-spin');
+
+        applyState(STATES.CONNECTING);
+
+        try {
+            await initializeReaderSession();
+        } finally {
+            if (btn) btn.disabled = false;
+            if (btnText) btnText.innerText = 'Hubungkan Ulang USB';
+            if (icon) icon.classList.remove('animate-spin');
+        }
     }
 
     // Prepend a new scan entry to the "Aktivitas Terakhir" feed
@@ -386,41 +576,36 @@
         if (emptyMsg) emptyMsg.remove();
         if (!feed) return;
 
-        const color = item.color || 'emerald';
-        const icon = item.icon || '✓';
-
-        const div = document.createElement('div');
-        div.className = 'p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3 text-xs animate-fadeIn';
-        div.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-${color}-500/20 text-${color}-300 border border-${color}-500/30 flex items-center justify-center font-bold text-xs shrink-0">
-                    ${icon}
-                </span>
+        const el = document.createElement('div');
+        el.className = 'p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-3 text-xs shadow-md transition-all';
+        el.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-xs shrink-0">
+                    ${item.name.charAt(0).toUpperCase()}
+                </div>
                 <div class="min-w-0">
-                    <h4 class="font-bold text-white truncate">${item.name}</h4>
-                    <p class="text-[10px] text-slate-400 font-mono">${item.identifier || '-'}</p>
+                    <p class="font-bold text-white truncate text-xs">${item.name}</p>
+                    <p class="text-[10px] text-slate-400 font-mono truncate">${item.identifier} ${item.class ? '• ' + item.class : ''}</p>
                 </div>
             </div>
             <div class="text-right shrink-0">
-                <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase bg-${color}-500/20 text-${color}-300 border border-${color}-500/30 block mb-0.5">
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${item.pillClass}">
                     ${item.status}
                 </span>
-                <span class="text-[10px] font-mono text-slate-400">${item.time}</span>
+                <span class="text-[10px] font-mono text-slate-400 block mt-0.5">${item.time}</span>
             </div>
         `;
 
-        feed.insertBefore(div, feed.firstChild);
+        feed.insertBefore(el, feed.firstChild);
 
-        // Keep maximum 10 items in feed
+        // Keep maximum 10 recent items
         while (feed.children.length > 10) {
             feed.removeChild(feed.lastChild);
         }
     }
 
-    // Render result payload on screen
+    // Render Full Scan Result Card
     function renderResult(data) {
-        showState('result');
-
         const badgeHeader = document.getElementById('res-badge-header');
         const badgeIcon = document.getElementById('res-badge-icon');
         const badgeTitle = document.getElementById('res-badge-title');
@@ -441,23 +626,22 @@
         const timeStr = (data.time || '00:00:00') + ' WIB';
         const scoreStr = 'Skor: ' + (data.score || '85');
 
-        avatar.innerText = name.charAt(0).toUpperCase();
-        personName.innerText = name;
-        rolePill.innerText = role;
-        classPill.innerText = className;
-        identifier.innerText = data.identifier || '-';
-        timeText.innerText = timeStr;
-        scoreText.innerText = scoreStr;
+        if (avatar) avatar.innerText = name.charAt(0).toUpperCase();
+        if (personName) personName.innerText = name;
+        if (rolePill) rolePill.innerText = role;
+        if (classPill) classPill.innerText = className;
+        if (identifier) identifier.innerText = data.identifier || '-';
+        if (timeText) timeText.innerText = timeStr;
+        if (scoreText) scoreText.innerText = scoreStr;
 
-        infoBox.classList.add('hidden');
+        if (infoBox) infoBox.classList.add('hidden');
 
-        let activityColor = 'emerald';
-        let activityIcon = '✓';
+        let activityPillClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
         let activityStatus = 'Hadir';
 
         if (data.success) {
             if (data.action === 'checked_in') {
-                if (data.status === 'late') {
+                if (data.attendance_status === 'late' || data.status === 'late') {
                     // Terlambat
                     badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-amber-500/20 border-amber-500/40 text-amber-300 flex items-center justify-center gap-3 shadow-xl';
                     badgeIcon.className = 'w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-500/30 text-amber-300 flex items-center justify-center text-xl sm:text-2xl font-black shrink-0';
@@ -465,8 +649,7 @@
                     badgeTitle.innerText = 'ABSENSI TERCATAT (TERLAMBAT)';
                     statusText.innerText = 'TERLAMBAT';
                     statusText.className = 'text-base sm:text-lg font-black text-amber-400 block mt-0.5 font-mono';
-                    activityColor = 'amber';
-                    activityIcon = '⚠';
+                    activityPillClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
                     activityStatus = 'Terlambat';
                 } else {
                     // Hadir Tepat Waktu
@@ -476,8 +659,7 @@
                     badgeTitle.innerText = 'ABSENSI MASUK BERHASIL';
                     statusText.innerText = 'HADIR';
                     statusText.className = 'text-base sm:text-lg font-black text-emerald-400 block mt-0.5 font-mono';
-                    activityColor = 'emerald';
-                    activityIcon = '✓';
+                    activityPillClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                     activityStatus = 'Hadir';
                 }
             } else if (data.action === 'checked_out') {
@@ -488,13 +670,12 @@
                 badgeTitle.innerText = 'ABSENSI PULANG BERHASIL';
                 statusText.innerText = 'PULANG';
                 statusText.className = 'text-base sm:text-lg font-black text-blue-400 block mt-0.5 font-mono';
-                activityColor = 'blue';
-                activityIcon = '✓';
+                activityPillClass = 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
                 activityStatus = 'Pulang';
             }
         } else {
-            // Unsuccessful Scans / Warnings / Errors
-            if (data.action === 'fingerprint_not_found') {
+            // Unsuccessful Scans / Warnings / Unrecognized
+            if (data.action === 'fingerprint_not_found' || data.status === 'fingerprint_not_found') {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-rose-500/20 border-rose-500/40 text-rose-300 flex items-center justify-center gap-3 shadow-xl';
                 badgeIcon.className = 'w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-rose-500/30 text-rose-300 flex items-center justify-center text-xl sm:text-2xl font-black shrink-0';
                 badgeIcon.innerText = '✕';
@@ -508,8 +689,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/10 text-rose-300 border-rose-500/30 block';
                 infoMsg.innerText = 'Sidik jari belum terdaftar atau posisi jari kurang pas. Silakan coba kembali.';
-                activityColor = 'rose';
-                activityIcon = '✕';
+                activityPillClass = 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
                 activityStatus = 'Tidak Dikenali';
             } else if (data.action === 'already_checked_in') {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-amber-500/20 border-amber-500/40 text-amber-300 flex items-center justify-center gap-3 shadow-xl';
@@ -521,8 +701,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/10 text-amber-300 border-amber-500/30 block';
                 infoMsg.innerText = data.message || `Anda sudah absen masuk pada pukul ${data.existing_check_in || data.time}.`;
-                activityColor = 'amber';
-                activityIcon = '⚠';
+                activityPillClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
                 activityStatus = 'Sudah Absen';
             } else if (data.action === 'already_completed') {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-blue-500/20 border-blue-500/40 text-blue-300 flex items-center justify-center gap-3 shadow-xl';
@@ -534,8 +713,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-blue-500/10 text-blue-300 border-blue-500/30 block';
                 infoMsg.innerText = data.message || 'Presensi masuk dan pulang hari ini sudah lengkap.';
-                activityColor = 'blue';
-                activityIcon = '✓';
+                activityPillClass = 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
                 activityStatus = 'Lengkap';
             } else if (data.action === 'no_schedule') {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-amber-500/20 border-amber-500/40 text-amber-300 flex items-center justify-center gap-3 shadow-xl';
@@ -547,8 +725,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/10 text-amber-300 border-amber-500/30 block';
                 infoMsg.innerText = 'Guru tidak memiliki jadwal mengajar atau jadwal piket pada hari ini.';
-                activityColor = 'amber';
-                activityIcon = '⚠';
+                activityPillClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
                 activityStatus = 'Tanpa Jadwal';
             } else if (data.action === 'holiday' || data.action === 'non_working_day') {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-rose-500/20 border-rose-500/40 text-rose-300 flex items-center justify-center gap-3 shadow-xl';
@@ -560,8 +737,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-rose-500/10 text-rose-300 border-rose-500/30 block';
                 infoMsg.innerText = data.message || 'Absensi tidak tersedia pada hari libur / bukan hari sekolah.';
-                activityColor = 'rose';
-                activityIcon = '🏖';
+                activityPillClass = 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
                 activityStatus = 'Libur';
             } else {
                 badgeHeader.className = 'w-full p-4 sm:p-5 rounded-2xl border bg-amber-500/20 border-amber-500/40 text-amber-300 flex items-center justify-center gap-3 shadow-xl';
@@ -573,8 +749,7 @@
 
                 infoBox.className = 'p-3.5 rounded-xl text-xs sm:text-sm font-medium border bg-amber-500/10 text-amber-300 border-amber-500/30 block';
                 infoMsg.innerText = data.message || 'Presensi tidak dapat diproses saat ini.';
-                activityColor = 'amber';
-                activityIcon = '⚠';
+                activityPillClass = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
                 activityStatus = 'Perhatian';
             }
         }
@@ -583,14 +758,14 @@
         addActivityItem({
             name: name,
             identifier: className,
+            class: (role === 'Siswa' ? className : ''),
             status: activityStatus,
             time: (data.time || new Date().toLocaleTimeString('id-ID')),
-            color: activityColor,
-            icon: activityIcon
+            pillClass: activityPillClass
         });
 
-        // Set 3.5-second countdown to return back to standby
-        let secondsLeft = 3;
+        // 1.5-second countdown to return back to standby
+        let secondsLeft = 1;
         const countdownEl = document.getElementById('res-countdown');
         if (countdownEl) countdownEl.innerText = secondsLeft;
 
@@ -602,84 +777,6 @@
                 clearInterval(countdownInterval);
             }
         }, 1000);
-    }
-
-    // Continuous Zero-Click Standby Loop Engine
-    async function continuousStandbyLoop() {
-        while (isStandbyRunning) {
-            // If already handling a scan result pause, wait briefly
-            if (isProcessingScan) {
-                await new Promise(r => setTimeout(r, 400));
-                continue;
-            }
-
-            try {
-                // Ensure device is connected before requesting scan
-                const statusCheck = await fetch('{{ route("fingerprint.status") }}');
-                if (statusCheck.ok) {
-                    const st = await statusCheck.json();
-                    if (!st.connected) {
-                        updateReaderIndicator(false);
-                        showState('disconnected');
-                        await new Promise(r => setTimeout(r, 2500));
-                        continue;
-                    } else {
-                        updateReaderIndicator(true);
-                        showState('standby');
-                    }
-                }
-            } catch (statusErr) {
-                updateReaderIndicator(false);
-                showState('disconnected');
-                await new Promise(r => setTimeout(r, 2500));
-                continue;
-            }
-
-            // Issue Scan Request (blocks up to 15s in C# SDK while waiting for finger touch)
-            try {
-                const response = await fetch('{{ route("fingerprint.attendance.scan") }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error('HTTP ' + response.status);
-                }
-
-                const result = await response.json();
-
-                // Check if it was a silent 15-second timeout (no finger touched)
-                if (!result.success && result.message && (
-                    result.message.toLowerCase().includes('timeout') ||
-                    result.message.toLowerCase().includes('waktu habis') ||
-                    result.message.toLowerCase().includes('tidak ada sidik jari yang ditempelkan')
-                )) {
-                    // Silently continue the loop immediately
-                    continue;
-                }
-
-                // A real scan occurred (success, not found, duplicate, etc.)
-                isProcessingScan = true;
-                renderResult(result);
-
-                // Pause for 3.5 seconds so the user can see their status
-                await new Promise(r => setTimeout(r, 3500));
-
-                // Revert to standby and resume loop
-                showState('standby');
-                isProcessingScan = false;
-            } catch (scanErr) {
-                consecutiveErrors++;
-                if (consecutiveErrors >= 2) {
-                    updateReaderIndicator(false);
-                    showState('disconnected');
-                }
-                await new Promise(r => setTimeout(r, 2000));
-            }
-        }
     }
 
     // Fullscreen Toggle Handler
@@ -736,11 +833,70 @@
         }
     }
 
-    // Attach Event Listeners on Page Load
+    /**
+     * Complete lifecycle reader initialization on entry
+     */
+    async function initializeReaderSession() {
+        if (isTerminated) return;
+
+        applyState(STATES.CONNECTING);
+
+        try {
+            const res = await fetch('{{ route("fingerprint.attendance.session.start") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            const data = await res.json();
+            const isListening = !!(data && (data.success || data.status === 'listening'));
+
+            if (isListening) {
+                applyState(STATES.READY);
+                if (sessionPollTimer) clearInterval(sessionPollTimer);
+                sessionPollTimer = setInterval(pollSessionEvent, 600);
+            } else {
+                applyState(STATES.OFFLINE);
+            }
+        } catch (err) {
+            console.error('Reader initialization error:', err);
+            applyState(STATES.OFFLINE);
+        }
+    }
+
+    /**
+     * Release and close reader device on kiosk exit
+     */
+    function closeReaderSession() {
+        isTerminated = true;
+        if (sessionPollTimer) clearInterval(sessionPollTimer);
+        clearInterval(countdownInterval);
+        clearInterval(statusPollingTimer);
+        clearInterval(periodUpdateTimer);
+
+        try {
+            fetch('{{ route("fingerprint.attendance.session.stop") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                keepalive: true
+            }).catch(() => {});
+        } catch (e) {}
+    }
+
+    // Initialization on DOM ready
     document.addEventListener('DOMContentLoaded', () => {
         updateClock();
         setInterval(updateClock, 1000);
-        setInterval(updatePeriodAndStatus, 3000);
+
+        updatePeriod();
+        periodUpdateTimer = setInterval(updatePeriod, 10000);
 
         // Fullscreen Change Listeners
         document.addEventListener('fullscreenchange', onFullscreenChange);
@@ -748,14 +904,15 @@
         document.addEventListener('mozfullscreenchange', onFullscreenChange);
         document.addEventListener('MSFullscreenChange', onFullscreenChange);
 
-        // Start Continuous Standby Loop
-        continuousStandbyLoop();
+        // Start periodic reader-status polling (Lightweight source of truth every 2.5s)
+        statusPollingTimer = setInterval(checkReaderStatus, 2500);
+
+        // Run full ZK4500 lifecycle connection on kiosk entry
+        initializeReaderSession();
     });
 
-    // Cleanup on window unload
-    window.addEventListener('beforeunload', () => {
-        isStandbyRunning = false;
-        clearInterval(countdownInterval);
-    });
+    // Cleanup on window unload / page navigation
+    window.addEventListener('beforeunload', closeReaderSession);
+    window.addEventListener('pagehide', closeReaderSession);
 </script>
 @endsection

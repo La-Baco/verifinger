@@ -18,19 +18,27 @@
             <h2 class="text-2xl font-extrabold text-white tracking-tight mt-1">{{ $teacher->name }}</h2>
         </div>
         <div class="flex items-center gap-2">
-            <a href="{{ route('teachers.edit', $teacher) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                </svg>
-                Edit Data
-            </a>
-            <form action="{{ route('teachers.destroy', $teacher) }}" method="POST" class="inline" onsubmit="return confirm('Hapus guru ini beserta data biometriknya?');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition cursor-pointer">
-                    Hapus
-                </button>
-            </form>
+            @can('teacher.update')
+                <a href="{{ route('teachers.edit', $teacher) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    Edit Data
+                </a>
+            @endcan
+
+            @can('teacher.delete')
+                <form action="{{ route('teachers.destroy', $teacher) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus guru ini beserta data biometriknya?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        Hapus
+                    </button>
+                </form>
+            @endcan
         </div>
     </div>
 
@@ -98,16 +106,18 @@
                     <p class="text-xs text-slate-500">ZK4500 Biometric Fingerprint Registry</p>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-950/60 text-indigo-300 border border-indigo-500/30">
+                    <span class="text-xs font-mono px-2.5 py-1 rounded bg-indigo-950/60 text-indigo-300 border border-indigo-500/30 font-bold">
                         {{ $teacher->fingerprints->count() }} Terdaftar
                     </span>
-                    <a href="{{ route('fingerprint.enroll', ['type' => 'teacher', 'id' => $teacher->id]) }}"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 transition cursor-pointer">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        Daftar Sidik Jari
-                    </a>
+                    @can('fingerprint.enroll')
+                        <a href="{{ route('fingerprint.enroll', ['type' => 'teacher', 'id' => $teacher->id]) }}"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 transition cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Daftar Sidik Jari
+                        </a>
+                    @endcan
                 </div>
             </div>
 
@@ -115,18 +125,21 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 @php
                     $registeredFingers = $teacher->fingerprints->keyBy('finger_name');
-                    $fingerSlots = [
-                        ['name' => 'Jempol Kanan', 'index' => 1],
-                        ['name' => 'Telunjuk Kanan', 'index' => 2],
-                        ['name' => 'Jempol Kiri', 'index' => 6],
-                        ['name' => 'Telunjuk Kiri', 'index' => 7],
+                    $defaultSlots = [
+                        'Jempol Kanan',
+                        'Telunjuk Kanan',
+                        'Jari Tengah Kanan',
+                        'Jempol Kiri',
+                        'Telunjuk Kiri',
+                        'Jari Tengah Kiri',
                     ];
+                    $allFingerNames = array_unique(array_merge($defaultSlots, $registeredFingers->keys()->toArray()));
                 @endphp
 
-                @foreach ($fingerSlots as $slot)
+                @foreach ($allFingerNames as $slotName)
                     @php
-                        $isRegistered = $registeredFingers->has($slot['name']);
-                        $fpItem = $isRegistered ? $registeredFingers->get($slot['name']) : null;
+                        $isRegistered = $registeredFingers->has($slotName);
+                        $fpItem = $isRegistered ? $registeredFingers->get($slotName) : null;
                     @endphp
                     <div class="p-4 rounded-xl border {{ $isRegistered ? 'bg-indigo-950/20 border-indigo-500/30' : 'bg-slate-950/40 border-slate-800/80' }} flex items-center justify-between">
                         <div class="flex items-center gap-3">
@@ -136,7 +149,7 @@
                                 </svg>
                             </div>
                             <div>
-                                <h4 class="text-sm font-semibold text-white">{{ $slot['name'] }}</h4>
+                                <h4 class="text-sm font-semibold text-white">{{ $slotName }}</h4>
                                 <p class="text-xs {{ $isRegistered ? 'text-emerald-400 font-medium' : 'text-slate-500' }}">
                                     {{ $isRegistered ? 'Sudah terdaftar' : 'Belum terdaftar' }}
                                 </p>
@@ -145,23 +158,27 @@
 
                         <div class="flex items-center gap-2">
                             @if ($isRegistered && $fpItem)
-                                <span class="inline-flex items-center text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20">
+                                <span class="inline-flex items-center text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
                                     Aktif
                                 </span>
-                                <form action="{{ route('fingerprint.destroy', $fpItem) }}" method="POST" class="inline" onsubmit="return confirm('Hapus data sidik jari ini?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" title="Hapus sidik jari" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                        </svg>
-                                    </button>
-                                </form>
+                                @can('fingerprint.delete')
+                                    <form action="{{ route('fingerprint.destroy', $fpItem) }}" method="POST" class="inline" onsubmit="return confirm('Hapus data sidik jari ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" title="Hapus sidik jari" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                @endcan
                             @else
-                                <a href="{{ route('fingerprint.enroll', ['type' => 'teacher', 'id' => $teacher->id]) }}"
-                                    class="inline-flex items-center text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 px-2 py-1 rounded-lg border border-indigo-500/20 transition">
-                                    + Rekam
-                                </a>
+                                @can('fingerprint.enroll')
+                                    <a href="{{ route('fingerprint.enroll', ['type' => 'teacher', 'id' => $teacher->id, 'finger' => $slotName]) }}"
+                                        class="inline-flex items-center text-xs font-medium text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1 rounded-lg border border-indigo-500/20 transition">
+                                        + Rekam
+                                    </a>
+                                @endcan
                             @endif
                         </div>
                     </div>
