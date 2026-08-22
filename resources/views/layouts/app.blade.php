@@ -326,7 +326,7 @@
                         <p class="text-[10px] text-slate-400 truncate capitalize">{{ auth()->user()?->role ?? 'user' }}</p>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                <form method="POST" action="{{ route('logout', [], false) }}" class="shrink-0">
                     @csrf
                     <button type="submit" title="Logout" class="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

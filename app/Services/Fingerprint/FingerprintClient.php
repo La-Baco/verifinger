@@ -470,4 +470,127 @@ class FingerprintClient
             return FingerprintResult::failure('Gagal berkomunikasi dengan Biometric Service: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Complete 7-point diagnostic pipeline for ZK4500 USB, SDK, and Microservice.
+     */
+    public function getHardwareDiagnostic(): array
+    {
+        // 1. Windows USB Hardware PnP Detection
+        $windowsPnp = $this->checkWindowsUsbDevice();
+
+        // 2. BiometricService process status
+        $serviceRunning = $this->processManager->isRunning();
+        if (!$serviceRunning) {
+            $this->processManager->ensureRunning(4);
+            $serviceRunning = $this->processManager->isRunning();
+        }
+        $diagInfo = $this->processManager->getDiagnosticInfo();
+
+        // 3. Port 8088 TCP Status
+        $portOpen = false;
+        try {
+            $connection = @fsockopen('127.0.0.1', 8088, $errno, $errstr, 1);
+            if (is_resource($connection)) {
+                $portOpen = true;
+                fclose($connection);
+            }
+        } catch (Throwable $e) {
+            $portOpen = false;
+        }
+
+        // 4. Query Microservice detailed diagnostic
+        $sdkDiag = [];
+        if ($serviceRunning || $portOpen) {
+            try {
+                $response = Http::timeout(3)->get("{$this->baseUrl}/device/diagnostic");
+                if ($response->successful()) {
+                    $sdkDiag = $response->json() ?? [];
+                }
+            } catch (Throwable $e) {
+                // Ignore
+            }
+        }
+
+        $sdkDllLoaded = !empty($sdkDiag['sdk_dll_loaded']);
+        $deviceCount = (int) ($sdkDiag['device_count'] ?? 0);
+        $enumerationSuccess = $deviceCount > 0;
+        $deviceOpened = !empty($sdkDiag['device_opened']) || !empty($sdkDiag['connected']);
+        $lastErrorCode = $sdkDiag['last_error_code'] ?? ($serviceRunning ? -3 : -1000);
+        $lastErrorName = $sdkDiag['last_error_name'] ?? ($serviceRunning ? 'ZKFP_ERR_NO_DEVICE (-3): Tidak ada perangkat scanner ZK4500 yang terhubung' : 'SERVICE_OFFLINE');
+
+        // 7-Point Matrix as requested by Phase 41
+        $matrix = [
+            'zk4500_windows_detected' => $windowsPnp['detected'] ? 'YES' : 'NO',
+            'biometric_service' => $serviceRunning ? 'RUNNING' : 'FAILED',
+            'port_8088' => $portOpen ? 'OPEN' : 'CLOSED',
+            'sdk_dll' => $sdkDllLoaded ? 'LOADED' : 'FAILED',
+            'zk4500_enumeration' => $enumerationSuccess ? 'SUCCESS' : 'FAILED',
+            'zk4500_open' => $deviceOpened ? 'SUCCESS' : 'FAILED',
+            'fingerprint_capture' => $deviceOpened ? 'READY' : 'FAILED',
+        ];
+
+        return [
+            'matrix' => $matrix,
+            'summary' => [
+                'zk4500_detected_by_windows' => $matrix['zk4500_windows_detected'],
+                'biometric_service' => $matrix['biometric_service'],
+                'port_8088' => $matrix['port_8088'],
+                'sdk_dll' => $matrix['sdk_dll'],
+                'zk4500_enumeration' => $matrix['zk4500_enumeration'],
+                'zk4500_open' => $matrix['zk4500_open'],
+                'fingerprint_capture' => $matrix['fingerprint_capture'],
+            ],
+            'details' => [
+                'windows_pnp' => $windowsPnp,
+                'service_info' => $diagInfo,
+                'sdk_diagnostic' => $sdkDiag,
+                'last_error_code' => $lastErrorCode,
+                'last_error_name' => $lastErrorName,
+                'device_count' => $deviceCount,
+                'device_opened' => $deviceOpened,
+            ],
+        ];
+    }
+
+    /**
+     * Check if Windows Device Manager / PnP detects ZKTeco USB device.
+     */
+    public function checkWindowsUsbDevice(): array
+    {
+        if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            return [
+                'detected' => false,
+                'devices' => [],
+                'message' => 'Sistem operasi bukan Windows.',
+            ];
+        }
+
+        try {
+            $cmd = 'powershell -NoProfile -Command "Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -like \'*ZK4500*\' -or $_.FriendlyName -like \'*Fingerprint*\' -or $_.Class -eq \'Biometric\' -or $_.InstanceId -like \'*VID_1B55*\' -or $_.InstanceId -like \'*VID_0483*\' } | Select-Object -Property FriendlyName, InstanceId, Status, Class | ConvertTo-Json"';
+            $output = @shell_exec($cmd);
+            if ($output) {
+                $data = json_decode(trim($output), true);
+                if ($data) {
+                    if (isset($data['FriendlyName'])) {
+                        $data = [$data];
+                    }
+                    return [
+                        'detected' => count($data) > 0,
+                        'devices' => $data,
+                        'message' => count($data) . ' perangkat scanner ZK4500 / biometrik terdeteksi di Windows PnP.',
+                    ];
+                }
+            }
+        } catch (Throwable $e) {
+            // Ignore
+        }
+
+        return [
+            'detected' => false,
+            'devices' => [],
+            'message' => 'Tidak ada scanner ZK4500 yang terdeteksi di port USB Windows.',
+        ];
+    }
 }
+

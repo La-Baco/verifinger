@@ -14,9 +14,13 @@ class BackupService
 {
     protected string $backupDir;
 
-    public function __construct()
+    public function __construct(?string $backupDir = null)
     {
-        $this->backupDir = storage_path('app/backups');
+        $this->backupDir = $backupDir
+            ?? env('BACKUP_DIR')
+            ?? env('VERIFINGER_BACKUP_PATH')
+            ?? (env('LARAVEL_STORAGE_PATH') ? dirname(env('LARAVEL_STORAGE_PATH')) . DIRECTORY_SEPARATOR . 'backups' : storage_path('app/backups'));
+
         if (!File::isDirectory($this->backupDir)) {
             File::makeDirectory($this->backupDir, 0755, true);
         }

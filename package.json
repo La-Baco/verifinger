@@ -1,11 +1,18 @@
 {
+    "name": "verifinger",
+    "version": "1.0.0",
+    "description": "Sistem Presensi Fingerprint VeriFinger",
+    "author": "VeriFinger Team",
     "private": true,
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "serve": "php artisan serve --host=127.0.0.1 --port=8000",
+        "verify": "node scripts/verify-package-integrity.mjs"
     },
     "devDependencies": {
+        "@noble/hashes": "^1.7.1",
         "@tailwindcss/oxide-win32-x64-msvc": "^4.3.3",
         "@tailwindcss/vite": "^4.0.0",
         "axios": "^1.7.4",

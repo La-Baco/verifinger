@@ -84,9 +84,13 @@ namespace BiometricService
 
             try
             {
-                if (request.HttpMethod == "GET" && path == "/device/status")
+                if (request.HttpMethod == "GET" && (path == "/device/status" || path == "/status"))
                 {
                     responseObj = _deviceManager.GetStatus();
+                }
+                else if (request.HttpMethod == "GET" && (path == "/device/diagnostic" || path == "/diagnostic" || path == "/health"))
+                {
+                    responseObj = _deviceManager.GetDiagnosticInfo();
                 }
                 else if (request.HttpMethod == "POST" && (path == "/device/open" || path == "/device/connect"))
                 {

@@ -17,8 +17,25 @@ class BiometricProcessManager
     public function __construct(?string $baseUrl = null)
     {
         $this->baseUrl = rtrim($baseUrl ?? config('services.biometric.url', 'http://127.0.0.1:8088'), '/');
-        $this->exePath = base_path('biometric-service/BiometricService.exe');
-        $this->workDir = base_path('biometric-service');
+        
+        $primaryPath = base_path('biometric-service/BiometricService.exe');
+        $altPath1 = base_path('app/biometric-service/BiometricService.exe');
+        $altPath2 = base_path('../biometric-service/BiometricService.exe');
+
+        if (file_exists($primaryPath)) {
+            $this->exePath = $primaryPath;
+            $this->workDir = base_path('biometric-service');
+        } elseif (file_exists($altPath1)) {
+            $this->exePath = $altPath1;
+            $this->workDir = base_path('app/biometric-service');
+        } elseif (file_exists($altPath2)) {
+            $this->exePath = $altPath2;
+            $this->workDir = base_path('../biometric-service');
+        } else {
+            $this->exePath = $primaryPath;
+            $this->workDir = base_path('biometric-service');
+        }
+
         $this->pidFile = storage_path('app/biometric_service.pid');
     }
 

@@ -9,15 +9,24 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-white tracking-tight">Pengujian Perangkat ZK4500</h2>
-            <p class="text-xs text-slate-400">Uji konektivitas hardware USB dan respons pemindaian sensor secara langsung.</p>
+            <p class="text-xs text-slate-400">Uji konektivitas hardware USB, diagnostik SDK, dan respons pemindaian sensor secara langsung.</p>
         </div>
-        <button id="btn-reconnect" onclick="reconnectDevice()"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition cursor-pointer">
-            <svg id="icon-refresh" class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            Hubungkan Ulang USB
-        </button>
+        <div class="flex items-center gap-2.5">
+            <button id="btn-diagnostic" onclick="runHardwareDiagnostic()"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-xs font-semibold text-indigo-300 border border-indigo-500/30 transition cursor-pointer">
+                <svg id="icon-diag" class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                Diagnostik Lengkap
+            </button>
+            <button id="btn-reconnect" onclick="reconnectDevice()"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition cursor-pointer">
+                <svg id="icon-refresh" class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                Hubungkan Ulang USB
+            </button>
+        </div>
     </div>
 
     <!-- Device Status Card (On-Demand) -->
@@ -28,7 +37,7 @@
                 <div>
                     <h3 class="text-base font-bold text-white">Status Perangkat USB</h3>
                     <p id="device-status-text" class="text-xs text-indigo-400 font-semibold">
-                        Siap Pengujian (On-Demand)
+                        Memeriksa koneksi perangkat...
                     </p>
                 </div>
             </div>
@@ -51,11 +60,87 @@
                 </span>
             </div>
             <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <span class="block text-[11px] text-slate-500">Timeout Pengujian</span>
+                <span class="block text-[11px] text-slate-500">Resolusi Sensor</span>
                 <span id="device-resolution" class="text-xs font-semibold text-emerald-400 mt-0.5 block font-mono">
-                    5 Detik
+                    284 x 369 px
                 </span>
             </div>
+        </div>
+    </div>
+
+    <!-- 7-Point Hardware & Biometric Diagnostic Panel (Phase 41) -->
+    <div id="diagnostic-card" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-indigo-500"></div>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wider">Audit Jalur Biometrik & Driver ZK4500</h3>
+            </div>
+            <span id="diag-timestamp" class="text-[11px] text-slate-500 font-mono">Klik "Diagnostik Lengkap" untuk menguji</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-800/80 text-slate-400">
+                        <th class="pb-2.5 font-semibold">Komponen Pemeriksaan</th>
+                        <th class="pb-2.5 font-semibold">Kondisi Target</th>
+                        <th class="pb-2.5 font-semibold">Status Saat Ini</th>
+                        <th class="pb-2.5 font-semibold text-right">Hasil Audit</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-mono text-[11px]">
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">1. ZK4500 detected by Windows</td>
+                        <td class="py-2.5 text-slate-500">USB PnP / Device Manager</td>
+                        <td id="diag-win-pnp" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-win-pnp" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">2. BiometricService</td>
+                        <td class="py-2.5 text-slate-500">Process BiometricService.exe</td>
+                        <td id="diag-service" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-service" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">3. Port 8088</td>
+                        <td class="py-2.5 text-slate-500">TCP Socket 127.0.0.1:8088</td>
+                        <td id="diag-port" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-port" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">4. SDK DLL</td>
+                        <td class="py-2.5 text-slate-500">libzkfp.dll (x64 Native C)</td>
+                        <td id="diag-dll" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-dll" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">5. ZK4500 enumeration</td>
+                        <td class="py-2.5 text-slate-500">zkfp2.GetDeviceCount() &gt; 0</td>
+                        <td id="diag-enum" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-enum" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">6. ZK4500 open</td>
+                        <td class="py-2.5 text-slate-500">zkfp2.OpenDevice(0) != Zero</td>
+                        <td id="diag-open" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-open" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-2.5 text-slate-300 font-sans">7. Fingerprint capture</td>
+                        <td class="py-2.5 text-slate-500">zkfp2.AcquireFingerprint()</td>
+                        <td id="diag-capture" class="py-2.5 text-slate-400">Belum diperiksa</td>
+                        <td class="py-2.5 text-right"><span id="badge-capture" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">-</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="diag-error-box" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 space-y-1">
+            <p class="font-bold flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                Catatan Diagnostik SDK ZKTeco:
+            </p>
+            <p id="diag-error-text" class="text-[11px] text-amber-200/90 font-mono"></p>
         </div>
     </div>
 
@@ -85,7 +170,7 @@
                 <span id="status-message">Siap melakukan pengujian</span>
             </div>
             <p id="status-subtext" class="text-xs text-slate-500 min-h-[18px]">
-                Pastikan lampu sensor ZK4500 menyala hijau saat pengujian dimulai.
+                Pastikan lampu sensor ZK4500 menyala saat pengujian dimulai.
             </p>
         </div>
 
@@ -105,6 +190,101 @@
 <script>
     let isScanning = false;
 
+    async function runHardwareDiagnostic() {
+        const icon = document.getElementById('icon-diag');
+        const btn = document.getElementById('btn-diagnostic');
+        icon.classList.add('animate-spin');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('{{ route("fingerprint.diagnostic") }}', {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            const matrix = data.matrix || {};
+            const details = data.details || {};
+            const sdkDiag = details.sdk_diagnostic || {};
+
+            // Timestamp
+            document.getElementById('diag-timestamp').innerText = 'Diperbarui: ' + new Date().toLocaleTimeString();
+
+            // 1. Windows USB
+            const winPnp = matrix.zk4500_windows_detected === 'YES';
+            document.getElementById('diag-win-pnp').innerText = winPnp ? (details.windows_pnp.message || 'Terdeteksi di USB') : 'Tidak terdeteksi';
+            setDiagBadge('badge-win-pnp', matrix.zk4500_windows_detected, winPnp);
+
+            // 2. Service
+            const srvRun = matrix.biometric_service === 'RUNNING';
+            document.getElementById('diag-service').innerText = srvRun ? 'Aktif (PID: ' + (details.service_info.pid || 'running') + ')' : 'Offline';
+            setDiagBadge('badge-service', matrix.biometric_service, srvRun);
+
+            // 3. Port 8088
+            const portOk = matrix.port_8088 === 'OPEN';
+            document.getElementById('diag-port').innerText = portOk ? '127.0.0.1:8088 Terbuka' : 'Tertutup';
+            setDiagBadge('badge-port', matrix.port_8088, portOk);
+
+            // 4. SDK DLL
+            const dllOk = matrix.sdk_dll === 'LOADED';
+            document.getElementById('diag-dll').innerText = dllOk ? 'libzkfp.dll Siap (x64)' : 'Gagal dimuat';
+            setDiagBadge('badge-dll', matrix.sdk_dll, dllOk);
+
+            // 5. Enumeration
+            const enumOk = matrix.zk4500_enumeration === 'SUCCESS';
+            document.getElementById('diag-enum').innerText = enumOk ? (details.device_count + ' perangkat ditemukan') : '0 perangkat';
+            setDiagBadge('badge-enum', matrix.zk4500_enumeration, enumOk);
+
+            // 6. Open
+            const openOk = matrix.zk4500_open === 'SUCCESS';
+            document.getElementById('diag-open').innerText = openOk ? 'Handle aktif (Device Siap)' : (details.last_error_name || 'Gagal buka device');
+            setDiagBadge('badge-open', matrix.zk4500_open, openOk);
+
+            // 7. Capture
+            const capOk = matrix.fingerprint_capture === 'READY' || matrix.fingerprint_capture === 'SUCCESS';
+            document.getElementById('diag-capture').innerText = capOk ? 'Sensor Siap Menerima Sentuhan' : 'Menunggu device aktif';
+            setDiagBadge('badge-capture', matrix.fingerprint_capture, capOk);
+
+            // Error notice
+            const errBox = document.getElementById('diag-error-box');
+            const errText = document.getElementById('diag-error-text');
+            if (!openOk || !winPnp || details.last_error_code !== 0) {
+                errBox.classList.remove('hidden');
+                errText.innerText = `Kode Error SDK: ${details.last_error_code} (${details.last_error_name || 'N/A'}). ` +
+                    (!winPnp ? 'Catatan: Pastikan kabel USB ZK4500 terpasang kuat.' : (details.last_error_code === -2 || details.last_error_code === -17 ? 'Jika Windows mendeteksi tapi SDK gagal membuka, instal driver ZKTeco via sdk/setup.exe.' : ''));
+            } else {
+                errBox.classList.add('hidden');
+            }
+
+            // Sync main indicator
+            const indicator = document.getElementById('device-indicator');
+            const statusText = document.getElementById('device-status-text');
+            if (openOk) {
+                indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50';
+                statusText.className = 'text-xs text-emerald-400 font-semibold';
+                statusText.innerText = 'Terhubung (Online) & Siap Digunakan';
+            } else {
+                indicator.className = 'w-4 h-4 rounded-full bg-rose-500';
+                statusText.className = 'text-xs text-rose-400 font-semibold';
+                statusText.innerText = 'Perangkat Belum Siap (' + (details.last_error_name || 'Disconnected') + ')';
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            icon.classList.remove('animate-spin');
+            btn.disabled = false;
+        }
+    }
+
+    function setDiagBadge(id, text, isSuccess) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = text;
+        if (isSuccess) {
+            el.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else {
+            el.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        }
+    }
+
     async function reconnectDevice() {
         const icon = document.getElementById('icon-refresh');
         icon.classList.add('animate-spin');
@@ -117,18 +297,7 @@
                 }
             });
             const data = await res.json();
-            const indicator = document.getElementById('device-indicator');
-            const statusText = document.getElementById('device-status-text');
-
-            if (data.success || (data.status && data.status.connected)) {
-                indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50';
-                statusText.className = 'text-xs text-emerald-400 font-semibold';
-                statusText.innerText = 'Terhubung (Online)';
-            } else {
-                indicator.className = 'w-4 h-4 rounded-full bg-rose-500';
-                statusText.className = 'text-xs text-rose-400 font-semibold';
-                statusText.innerText = 'Gagal Terhubung (Offline)';
-            }
+            await runHardwareDiagnostic();
         } catch (e) {
             console.error(e);
         } finally {
@@ -211,41 +380,8 @@
         }
     }
 
-    async function checkInitialDeviceStatus() {
-        try {
-            const res = await fetch('{{ route("fingerprint.status") }}', {
-                headers: { 'Accept': 'application/json' }
-            });
-            const data = await res.json();
-            const indicator = document.getElementById('device-indicator');
-            const statusText = document.getElementById('device-status-text');
-            const devName = document.getElementById('device-name');
-            const devResolution = document.getElementById('device-resolution');
-
-            if (data.connected) {
-                if (indicator) indicator.className = 'w-4 h-4 rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/50';
-                if (statusText) {
-                    statusText.className = 'text-xs text-emerald-400 font-semibold';
-                    statusText.innerText = 'Terhubung (Online) - ' + (data.message || 'Siap');
-                }
-                if (devName && data.device_name) devName.innerText = data.device_name;
-                if (devResolution && data.image_width && data.image_height) {
-                    devResolution.innerText = `${data.image_width} x ${data.image_height} px`;
-                }
-            } else {
-                if (indicator) indicator.className = 'w-4 h-4 rounded-full bg-rose-500';
-                if (statusText) {
-                    statusText.className = 'text-xs text-rose-400 font-semibold';
-                    statusText.innerText = 'Offline - ' + (data.message || 'Service belum aktif');
-                }
-            }
-        } catch (err) {
-            console.error('Initial status check error:', err);
-        }
-    }
-
     document.addEventListener('DOMContentLoaded', () => {
-        checkInitialDeviceStatus();
+        runHardwareDiagnostic();
     });
 </script>
 @endsection

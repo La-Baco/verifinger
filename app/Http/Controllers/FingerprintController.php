@@ -84,6 +84,15 @@ class FingerprintController extends Controller
     }
 
     /**
+     * Complete 7-point Hardware & Biometric Diagnostic (Phase 41).
+     */
+    public function diagnostic(): JsonResponse
+    {
+        $diagnostic = $this->client->getHardwareDiagnostic();
+        return response()->json($diagnostic);
+    }
+
+    /**
      * Reconnect to the USB device.
      */
     public function reconnect(): JsonResponse

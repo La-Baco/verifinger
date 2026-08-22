@@ -549,7 +549,7 @@ class AttendanceService
 
         // 5. Belum Ada Absensi: Evaluasi Waktu Absensi vs Akhir Hari Sekolah
         $setting = AttendanceSetting::getSettings();
-        $isPastDate = $now->copy()->startOfDay()->lt(Carbon::today());
+        $isPastDate = ($customTime === null) ? false : ($now->isStartOfDay() && $now->lt(Carbon::today()));
         $isAfterAttendanceWindow = ($currentTime >= $setting->check_in_end);
 
         if ($isPastDate || $isAfterAttendanceWindow) {

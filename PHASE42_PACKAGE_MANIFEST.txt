@@ -1,0 +1,102 @@
+================================================================
+  PHASE 42 PRODUCTION PACKAGE INTEGRITY MANIFEST
+================================================================
+Timestamp: 2026-08-19T03:00:34.708Z
+Application Name: VeriFinger
+Application Version: 1.0.0
+Electron Version: ^31.7.7
+PHP Version: PHP 8.3.3 (cli) (built: Feb 13 2024 23:17:12) (ZTS Visual C++ 2019 x64)
+Architecture: x64 (Windows 64-bit)
+Installer Location: C:\laragon\www\verifinger\dist_electron\VeriFinger Setup 1.0.0.exe
+Installer Size: 135.27 MB (141841356 bytes)
+
+----------------------------------------------------------------
+  PHP RUNTIME INVENTORY
+----------------------------------------------------------------
+Binary: resources/php/php.exe [x64]
+Configuration: resources/php/php.ini [Zero Laragon References]
+mb_split() Available: YES (bool(true))
+Loaded Extensions (42):
+  - bcmath
+  - calendar
+  - Core
+  - ctype
+  - curl
+  - date
+  - dom
+  - exif
+  - fileinfo
+  - filter
+  - gd
+  - hash
+  - iconv
+  - intl
+  - json
+  - libxml
+  - mbstring
+  - mysqli
+  - mysqlnd
+  - openssl
+  - pcre
+  - PDO
+  - pdo_mysql
+  - pdo_sqlite
+  - Phar
+  - random
+  - readline
+  - Reflection
+  - session
+  - SimpleXML
+  - SPL
+  - sqlite3
+  - standard
+  - tokenizer
+  - xml
+  - xmlreader
+  - xmlwriter
+  - xsl
+  - Zend OPcache
+  - zip
+  - zlib
+  - Zend OPcache
+Key Native DLLs:
+  - php8ts.dll (PRESENT)
+  - libcrypto-3-x64.dll (PRESENT)
+  - libssl-3-x64.dll (PRESENT)
+  - libsqlite3.dll (PRESENT)
+  - icudt72.dll (PRESENT)
+
+----------------------------------------------------------------
+  BIOMETRIC MICROSERVICE & NATIVE SDK INVENTORY
+----------------------------------------------------------------
+Executable: resources/app/biometric-service/BiometricService.exe [x64]
+Managed Wrapper: resources/app/biometric-service/libzkfpcsharp.dll
+Native ZKTeco SDK DLLs:
+  - BiometricService.exe (x64, 55296 bytes)
+  - libzkfpcsharp.dll (x86, 13312 bytes)
+  - libzkfp.dll (x64, 277504 bytes)
+  - ZKFPCap.dll (x64, 97792 bytes)
+  - zkfpslibLow.dll (x64, 113152 bytes)
+  - fpslib.dll (x64, 958464 bytes)
+  - zkfinger10.dll (x64, 958464 bytes)
+  - libusb0.dll (x64, 93880 bytes)
+  - ZKFPSensors/libidfprcap.dll (x64, 93696 bytes)
+  - ZKFPSensors/libsilkidcap.dll (x64, 164864 bytes)
+  - ZKFPSensors/libzkfpmodulecap.dll (x64, 86016 bytes)
+  - ZKFPSensors/libzklibcap.dll (x64, 272896 bytes)
+
+----------------------------------------------------------------
+  AUDIT SUMMARY
+----------------------------------------------------------------
+[PASS] Packaged win-unpacked directory exists
+[PASS] Zero "laragon" references in packaged resources
+[PASS] Embedded PHP runtime file inventory
+[PASS] Packaged PHP executes without startup warnings
+[PASS] Packaged PHP loads all required modules
+[PASS] Packaged PHP mb_split() test
+[PASS] Biometric Microservice & Native SDK complete inventory
+[PASS] Production installer binary generated
+
+================================================================
+OVERALL INTEGRITY STATUS: PASS (READY FOR PRODUCTION DEPLOYMENT)
+================================================================

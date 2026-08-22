@@ -19,9 +19,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkingDayController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
-});
+Route::redirect('/', '/dashboard');
 
 // Guest Routes
 Route::middleware('guest')->group(function () {
@@ -242,6 +240,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/status', [FingerprintController::class, 'status'])
             ->middleware('can:fingerprint.test-reader')
             ->name('status');
+        Route::get('/diagnostic', [FingerprintController::class, 'diagnostic'])
+            ->middleware('can:fingerprint.test-reader')
+            ->name('diagnostic');
         Route::post('/capture', [FingerprintController::class, 'capture'])
             ->middleware('can:fingerprint.test-reader')
             ->name('capture');

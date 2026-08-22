@@ -29,7 +29,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('login') }}" autocomplete="off" class="space-y-5">
+        <form method="POST" action="{{ route('login', [], false) }}" autocomplete="off" class="space-y-5">
             @csrf
 
             <div>
